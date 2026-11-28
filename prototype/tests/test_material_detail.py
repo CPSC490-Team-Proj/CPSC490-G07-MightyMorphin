@@ -14,6 +14,8 @@ Snowflake is SQLite and S3 is a local folder in the prototype (see README).
 
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -225,3 +227,22 @@ def test_dod5_new_record_without_optional_data_reaches_the_view(client):
     body = detail(client, record_id)
     assert (body["vendor"], body["lot_number"]) == (None, None)
     assert body["source"]["copy_check"] == "ok"
+
+
+# --- Added after review ------------------------------------------------------------
+
+def test_dod4_rejected_record_has_no_detail(client):
+    store(client).execute("UPDATE MATERIAL_RECORD SET review_status = 'REJECTED' WHERE record_id = ?",
+                          (PENDING,))
+    response = client.get(f"/materials/{PENDING}")
+    assert response.status_code == 404
+    assert response.json()["code"] == "not_found"
+
+
+def test_dod1_storage_failure_is_503_not_a_crash(client, monkeypatch):
+    def locked(*_args, **_kwargs):
+        raise sqlite3.OperationalError("database is locked")
+    monkeypatch.setattr(store(client), "_query", locked)
+    response = client.get(f"/materials/{APPROVED}")
+    assert response.status_code == 503
+    assert response.json()["code"] == "storage_unavailable"

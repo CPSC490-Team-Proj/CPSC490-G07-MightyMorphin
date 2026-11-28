@@ -20,9 +20,13 @@ async function getJson(path) {
     return { status: response.status, data };
 }
 
+let latestRequest = 0;   // only the newest detail request may update the page
+
+// Returns the id from ?id=, null when there is none, or false when it is not a number.
 function selectedId() {
     const id = new URLSearchParams(window.location.search).get('id');
-    return /^\d+$/.test(id || '') ? id : null;
+    if (id === null) return null;
+    return /^\d+$/.test(id) ? id : false;
 }
 
 function showMessage(message, isError) {
@@ -94,10 +98,12 @@ function markCurrent(id) {
 }
 
 async function showDetail(id) {
+    const request = ++latestRequest;
     markCurrent(id);
     showMessage(`Loading record #${id}...`);
     const { status, data } = await getJson(`/materials/${id}`);
-    if (status === 200) {
+    if (request !== latestRequest) return;   // a newer click has replaced this one
+    if (status === 200 && data) {
         render(data);
     } else if (status === 404) {
         showMessage(`Record #${id} is not an approved material record. Pending and flagged records `
@@ -137,11 +143,16 @@ async function start() {
     }));
     el('list-empty').classList.toggle('hidden', materials.length > 0);
 
-    const id = selectedId() || (materials[0] && materials[0].record_id);
+    const requested = selectedId();
+    if (requested === false) {
+        showMessage('The record id in the address is not a number. Choose a record from the list.', true);
+        return;
+    }
+    const id = requested || (materials[0] && materials[0].record_id);
     if (id) {
         await showDetail(id).catch(() => showMessage('The backend is not reachable.', true));
     } else {
-        showMessage('No approved material records yet.');
+        el('message').classList.add('hidden');   // the list panel already says there are none
     }
 }
 
