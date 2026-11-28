@@ -253,7 +253,9 @@ in the backend, the extraction service and table privileges (see proposal §4).
 material ID, lot and vendor, its mechanical properties, and its source
 document. Open it from page 3 with **View material details** on an approved
 record, or directly at http://127.0.0.1:8000/ui-tabs/material-detail.html
-(it lists every approved record on the left).
+(it lists every approved record on the left). Choosing a record updates the
+address (`?id=N`) without adding a browser history entry, so Back returns to
+the previous page rather than the previous record.
 
 - `GET /materials/{id}` returns the detail. It reads the record only if it is
   approved, so pending and flagged values never reach the view. Pending,
