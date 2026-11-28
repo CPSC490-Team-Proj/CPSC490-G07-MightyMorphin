@@ -41,6 +41,7 @@ DEFAULT_DATA_DIR = PROTOTYPE_DIR / ".data"
 DATA_MARKER = ".page3-prototype-data"   # proves a data folder was made by this app
 DB_FILE = "snowflake-standin.sqlite3"
 MAX_ID = 2**63 - 1                      # largest SQLite integer
+SOURCE_CATEGORY = {"COC": "Certificate of Conformance", "TEST_REPORT": "Test report"}
 
 
 class DataDirNotSafe(RuntimeError):
@@ -309,6 +310,23 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
     def approved_materials() -> list[dict]:
         """Records that search (page 4) and analysis (page 5) may use."""
         return store().approved_materials()
+
+    @app.get("/materials/{record_id}")
+    def material_detail(record_id: int):
+        """Detail view of one approved material record (#113): identification,
+        mechanical properties, vendor and lot when known, and the source
+        document (CoC or test report, S3 object key, checksum). Pending,
+        flagged, rejected and unknown records all return the same 404, so
+        candidate data is never shown as material data."""
+        detail = store().material_detail(record_id) if 1 <= record_id <= MAX_ID else None
+        if detail is None:
+            return problem(404, "not_found", f"No approved material record {record_id}")
+        source = detail["source"]
+        source["category"] = SOURCE_CATEGORY[source["doc_type"]]
+        _, source_problem = documents().verified_get(source["s3_object_key"], source["checksum"])
+        source["copy_check"] = source_problem or "ok"
+        source["pdf_url"] = None if source_problem else f"/records/{record_id}/pdf"
+        return detail
 
     # ------------------------------------------- Manager view (mocked auth)
     @app.get("/manager/records/{record_id}/audit-events")
