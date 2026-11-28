@@ -114,7 +114,10 @@ function render(data) {
         `  |  ${flags} field${flags === 1 ? '' : 's'} require${flags === 1 ? 's' : ''} attention`,
     );
     if (r.review_status === 'APPROVED') {
-        sub.append(`  |  Approved by ${r.approved_by} at ${r.approved_at}`);
+        sub.append(`  |  Approved by ${r.approved_by} at ${r.approved_at}  |  `);
+        const details = text('a', 'View material details');  // #113
+        details.href = `material-detail.html?id=${r.record_id}`;
+        sub.append(details);
     }
 
     const rows = el('field-rows');

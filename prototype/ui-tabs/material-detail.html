@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materials Database - Material details</title>
+    <link rel="icon" href="data:,">
+    <style>
+        /* Same look as the page 3 screen (validation.html). */
+        :root {
+            --red: #C8102E;
+            --red-deep: #80001f;
+            --bg: #f4f4f9;
+            --panel: #ffffff;
+            --border: #d7d7de;
+            --text: #292929;
+            --muted: #5d5d66;
+            --ok-bg: #e9f5ec;
+            --ok: #1f6b35;
+            --err-bg: #fdecee;
+            --err: #a0001c;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--text); }
+        header {
+            background: var(--red); min-height: 76px; padding: 0 20px;
+            display: flex; align-items: center; gap: 20px; color: white;
+        }
+        .logo { width: 68px; height: 68px; object-fit: contain; }
+        .divider { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.5); }
+        .brand { font-size: 28px; font-weight: 600; }
+        .header-right { margin-left: auto; font-size: 15px; }
+        main { padding: 14px 20px 24px; max-width: 1240px; margin: 0 auto; }
+
+        nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        nav.tabs a, nav.tabs span {
+            min-width: 140px; padding: 10px 16px; border: 1px solid var(--red-deep);
+            background: #fff5f7; color: var(--red-deep); text-decoration: none; font-weight: 600;
+        }
+        nav.tabs span[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--red-deep); outline-offset: 2px; }
+
+        h1 { font-size: 26px; margin: 4px 0 4px; overflow-wrap: anywhere; }
+        .subline { margin: 0 0 14px; color: var(--muted); }
+        .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; font-weight: 600;
+                 background: var(--ok-bg); color: var(--ok); }
+
+        .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); gap: 20px; }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+        .panel { background: var(--panel); border: 1px solid var(--border); padding: 14px; margin-bottom: 16px; }
+        .panel h2 { font-size: 18px; margin: 0 0 10px; }
+
+        #material-list { list-style: none; margin: 0; padding: 0; }
+        #material-list button {
+            width: 100%; text-align: left; padding: 10px; margin-bottom: 6px; font: inherit;
+            background: white; border: 1px solid var(--border); cursor: pointer;
+        }
+        #material-list button[aria-current="true"] { border-color: var(--red-deep); background: #fff5f7; font-weight: 600; }
+        #material-list .meta { display: block; font-size: 13px; color: var(--muted); font-weight: normal; }
+
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { background: #ececf1; font-size: 14px; }
+        dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+        dt { font-weight: 700; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .absent { color: var(--muted); font-style: italic; }
+        code { font-size: 14px; overflow-wrap: anywhere; }
+        .open-pdf {
+            display: inline-block; margin-top: 12px; padding: 10px 16px; border: 1px solid #77777f;
+            background: white; color: var(--text); text-decoration: none;
+        }
+        .copy-ok { color: var(--ok); }
+        .copy-bad { color: var(--err); font-weight: 600; }
+        .message { padding: 14px; background: #f0f0f4; color: var(--muted); }
+        .message.err { background: var(--err-bg); color: var(--err); }
+        .hint { font-size: 13px; color: var(--muted); }
+        .hidden { display: none !important; }
+        @media (max-width: 600px) {
+            header { flex-wrap: wrap; gap: 10px; padding: 8px 16px; }
+            .logo { width: 44px; height: 44px; }
+            .brand { font-size: 22px; }
+            .header-right { margin-left: 0; width: 100%; font-size: 14px; }
+            main { padding: 12px 16px 20px; }
+            nav.tabs a, nav.tabs span { min-width: 0; flex: 1 1 40%; }
+            dl { grid-template-columns: 1fr; }
+            dt { margin-top: 6px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <img class="logo" src="/logo.jpeg" alt="Logo">
+    <div class="divider"></div>
+    <div class="brand">Materials Database</div>
+    <div class="header-right">Demo Reviewer (SSO mocked)</div>
+</header>
+
+<main>
+    <nav class="tabs" aria-label="Main navigation">
+        <span aria-disabled="true" title="The page 1 upload prototype is separate (#86)">Upload</span>
+        <a href="validation.html">Review queue</a>
+        <a href="search-view.html">Materials</a>
+        <a href="analysis.html">Analysis</a>
+    </nav>
+
+    <div class="layout">
+        <section class="panel" aria-labelledby="list-heading">
+            <h2 id="list-heading">Approved materials</h2>
+            <ul id="material-list"></ul>
+            <p id="list-empty" class="message hidden">No approved records yet. Approve one on the
+                <a href="validation.html">review screen</a>.</p>
+            <p class="hint">Only approved records are listed. Pending and flagged records stay on the review screen.</p>
+        </section>
+
+        <div>
+            <div id="message" class="message" role="status" aria-live="polite">Loading approved materials...</div>
+
+            <div id="detail" class="hidden">
+                <h1 id="title">Material</h1>
+                <p class="subline" id="subline"></p>
+
+                <section class="panel" aria-labelledby="id-heading">
+                    <h2 id="id-heading">Identification</h2>
+                    <dl id="identification"></dl>
+                </section>
+
+                <section class="panel" aria-labelledby="props-heading">
+                    <h2 id="props-heading">Mechanical properties</h2>
+                    <table>
+                        <thead><tr><th scope="col">Property</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead>
+                        <tbody id="property-rows"></tbody>
+                    </table>
+                    <p id="no-properties" class="message hidden">No property values were reported for this record.</p>
+                </section>
+
+                <section class="panel" aria-labelledby="source-heading">
+                    <h2 id="source-heading">Source document</h2>
+                    <dl id="source"></dl>
+                    <a id="open-pdf" class="open-pdf hidden" target="_blank" rel="noopener">Open source PDF</a>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="material-detail.js"></script>
+</body>
+</html>
