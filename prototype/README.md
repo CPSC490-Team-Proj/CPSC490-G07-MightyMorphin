@@ -162,7 +162,8 @@ tests** job.
 | #1 `vendor-coc-001.pdf`, Flagged | The wireframe example: tensile strength has low confidence, elongation is missing. Click **Approve record**: refused with both flags listed. Type `18` for elongation, tick **Checked against PDF** on tensile strength, **Save draft**, then **Approve record**. |
 | #2 `vendor-test-report-002.pdf`, Pending | No flags, so it can be approved directly. Type `abc` or `5000` in a value and **Save draft** to see the automatic checks reject it (HTTP 422, nothing saved). |
 | #3 `vendor-coc-003.pdf`, Flagged | Its PDF copy is missing from storage: the preview shows the problem and **Approve record** is disabled. The backend also refuses it (HTTP 409). |
-| #4 `vendor-coc-004.pdf`, Approved | Opens read-only; draft and approve requests return HTTP 409. |
+| #4 `vendor-coc-004.pdf`, Approved | Opens read-only; draft and approve requests return HTTP 409. Click **View material details** to open its detail view (#113). |
+| #5 `internal-test-report-005.pdf`, Pending | An internal test report with no vendor and no lot. Approve it, then open its material details: vendor and lot show "Not recorded" (#113). |
 
 A draft never changes the review status (as in the sequence diagram); only
 approval does. Storage failure: click **Simulate storage failure on next write**, then save a
@@ -176,6 +177,7 @@ The files follow the participants in the sequence diagram.
 | Path | Diagram participant | Stand-in for |
 |---|---|---|
 | `ui-tabs/validation.html`, `validation.js` | Web UI (page 3) | Front-end framework (React or Vue, deferred) |
+| `ui-tabs/material-detail.html`, `material-detail.js` | Web UI (material detail, #113) | Front-end framework (React or Vue, deferred) |
 | `validation/app.py` | Backend API | FastAPI, provisional under #78 |
 | `validation/checks.py` | Automatic checks | Required fields, number format, unit and plausible range |
 | `validation/store.py` | Snowflake | SQLite, using the ER diagram's table and column names |
@@ -244,3 +246,29 @@ and approval, and that it is still there when the database file is reopened.
 It is still SQLite, not Snowflake. Standard Snowflake tables do not enforce
 unique or foreign keys and have no triggers, so production needs these rules
 in the backend, the extraction service and table privileges (see proposal §4).
+
+### Material detail view (#113)
+
+`ui-tabs/material-detail.html` shows one **approved** material record: its
+material ID, lot and vendor, its mechanical properties, and its source
+document. Open it from page 3 with **View material details** on an approved
+record, or directly at http://127.0.0.1:8000/ui-tabs/material-detail.html
+(it lists every approved record on the left).
+
+- `GET /materials/{id}` returns the detail. It reads the record only if it is
+  approved, so pending and flagged values never reach the view. Pending,
+  flagged, rejected and unknown ids all get the same 404, so the response does
+  not reveal that candidate data exists.
+- Vendor and lot are optional: when they are missing the API returns `null`
+  and the page shows "Not recorded". A property with no value is left out
+  rather than shown as zero.
+- The source section shows the category (Certificate of Conformance or test
+  report), file name, S3 object key and checksum from #109, and whether the
+  stored copy still matches its checksum. The **Open source PDF** link appears
+  only when it does.
+- `tests/test_material_detail.py` checks the five "Definition of done" items
+  of #113. Each test name starts with `test_dodN_`.
+
+The Materials tab still opens the page 4 prototype (#90), which uses its own
+fixtures and does not link here yet. Linking each search result to
+`material-detail.html?id=N` is part of joining the prototype pages.
