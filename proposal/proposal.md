@@ -497,8 +497,52 @@ the system actually get built next semester?"〉
 > fully responsible for the correctness of all AI-assisted work, including
 > the prototype code.
 
-〈Your disclosure. Naming the tool is not disclosure — name what it drafted,
-what fraction of each artifact was AI-assisted, and how you verified it.〉
+The team used GitHub Copilot, Claude, and OpenAI Codex as assistants while
+preparing proposal text, prototype work, and design materials. These tools
+supported specific tasks; they did not choose the project's goals, approve
+requirements, or replace decisions made by the team. The following summary is
+based on contributor reports, AI-assistance commit trailers, and the recorded
+design provenance. It describes assistance to the submitted artifacts rather
+than every suggestion produced during drafting:
+
+| Tool | Artifacts and assistance | Approximate assistance |
+|---|---|---|
+| GitHub Copilot | Proposal wording and consistency edits; small prototype code and test changes, including work on the page 2 review-queue prototype; GitHub issue and pull-request support, repository workflow and automation assistance, and recommendations for documentation. It was used for bounded assistance such as small code changes and suggestions, not as the source of project requirements or approvals. | About 5–10% of the final proposal text and 10–20% of prototype code and tests. GitHub workflow and automation assistance is not included in either artifact estimate. |
+| Claude | Drafting and editing proposal passages; implementation and test-writing assistance for the page 3 validation prototype; and editing or consistency-check assistance for design diagrams, specifications, and supporting documentation. | About 10–20% of the final proposal text, 20–30% of prototype code and tests, and 10–20% of the affected design and specification text. |
+| OpenAI Codex | First-pass UI wireframe layouts and sample content, along with editable source and image exports for the wireframe package. The generated material was a starting point for the team's later revisions, not a final design decision. | About half of the first-pass wireframe package; the team revised and visually checked the resulting artifacts. |
+
+The percentages are estimates of the portions of the final artifact that
+received material AI assistance, not counts of generated words or lines. They
+are intentionally expressed as ranges because contributors revised generated
+material, and more than one tool assisted some artifacts. The estimates for
+the proposal refer to its final prose; those for the prototype refer to code
+and tests; and the wireframe estimate refers to the first-pass wireframe
+package rather than the finished interface. Repository workflow assistance is
+listed separately because it helped with project coordination but is not a
+portion of the proposal or prototype deliverable.
+
+Human verification was applied differently to each kind of work. For proposal
+prose, contributors reviewed and edited suggestions against the assignment
+requirements, the surrounding proposal, and the team's recorded decisions.
+For prototype code and tests, team members reviewed the changes, ran the
+automated checks, and exercised the screens in a browser, including at a
+phone-sized viewport. For the wireframes, the team revised the first-pass
+layouts and checked the visual results rather than treating generated exports
+as approved designs. For diagrams and specifications, contributors checked
+the descriptions and relationships against project requirements and decisions
+recorded by the team; AI-generated suggestions were not treated as authority
+when a design choice was still open.
+
+The disclosure has been assembled from repository provenance and the
+contributor notes currently available. Since usage varied by contributor and
+artifact, each team member should review the tool names, descriptions, and
+estimates and identify any omission or correction before the proposal is
+submitted. The ranges should be updated if that review changes the team's
+account of how the artifacts were prepared.
+
+The team remains responsible for the correctness, originality, and compliance
+with course and repository policies of every submitted artifact, whether or
+not an AI tool assisted with it.
 
 [[task:#148]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/148)
 
