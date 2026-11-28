@@ -454,18 +454,9 @@ Processing details show the current step and progress and let the user simulate 
 
 ## 5. Project Outcomes
 
-> Describe the outcomes or deliverables, e.g., final project report, user
-> manuals, source code, data or database files, etc.
->
-> Note: the deliverables always include the team GitHub repository, which
-> must already contain prototype v0 (a thin end-to-end proof-of-concept,
-> however small, running when this proposal is submitted). Briefly describe
-> what your v0 demonstrates and how to run it.
+The completed Materials Database system will allow authorized Edwards Lifesciences employees to retrieve and analyze material information through an internal web application. Users will upload existing PDF Certificates of Conformance and material test reports, and the system will extract relevant material identifiers, property values, and units for validation and human review. Original PDFs will be retained in AWS S3, while Snowflake will store structured material data, processing status, and review information. Approved records will support search, filtering, side-by-side comparison, and compatible property trend and range visualizations. Source-document references will allow users to trace material values back to the supporting reports. Expected deliverables include the application source code, deployment-ready components and configuration guidance, database schema artifacts, technical and user documentation, test results, and the final project report, maintained in the team's GitHub repository.
 
-〈**One or two paragraphs** explaining the project outcome overall — what will
-exist when the project is finished, and what it will let someone do. Keep it
-prose, not a checklist; name the deliverables inside the paragraphs, and say
-briefly what prototype v0 demonstrates today and how to run it.〉
+The CPSC 490 deliverable demonstrates the proposed interface and selected workflows through a browser-based prototype. The Page 5 analysis prototype provides comparison and visualization controls using synthetic material records, including feedback for missing or incompatible values. It demonstrates the intended user interaction rather than a completed production pipeline: live Snowflake, AWS, enterprise authentication, and document-extraction integrations are not demonstrated by this analysis prototype. To inspect it, serve the repository locally with `python3 -m http.server 8000` and open `http://localhost:8000/prototype/ui-tabs/analysis.html`. Its analysis logic can be checked with `node --test prototype/ui-tabs/analysis.test.js`. Production integration, testing with representative sponsor documents, and sponsor acceptance remain work for CPSC 491.
 
 [[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)
 
