@@ -427,6 +427,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)|Feature|Secure source-document retrieval|[[story:#18]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/18)|[@](https://github.com/)|Sprint 4|
 |[[feature:#166]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/166)|Feature|Persist workflow status|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
 |[[feature:#167]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/167)|Feature|Persist candidate material records|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
+|[[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)|Task|Unify prototype layout and navigation with shared burgundy theme|Objective 3.1|[@GwenNguyen2604](https://github.com/GwenNguyen2604)|Sprint 4|
 
 ### Prototype page 3 — Validate extracted information
 
