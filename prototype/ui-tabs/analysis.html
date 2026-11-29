@@ -4,66 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Materials Database — Analysis prototype</title>
 <style>
-:root {
-  --red: #C8102E;
-  --red-deep: #80001f;
-  --bg: #f4f4f9;
-  --panel: #ffffff;
-  --line: #d7d7de;
-  --text: #292929;
-  --muted: #5d5d66;
-}
-* { box-sizing: border-box; }
-body { margin: 0; font: 16px Arial, sans-serif; background: var(--bg); color: var(--text); }
-header { background: var(--red); color: white; min-height: 76px; padding: 0 20px; display: flex; align-items: center; gap: 20px; }
-header img { width: 68px; height: 68px; object-fit: contain; }
-header h1 { font-size: 28px; font-weight: 600; margin: 12px 0; }
-header span { margin-left: auto; font-size: 15px; }
-main { max-width: 1240px; margin: auto; padding: 14px 20px 24px; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-nav a, nav span { font: 600 16px/1.25 Arial, sans-serif; display: inline-flex; align-items: center; min-height: 42px; min-width: 140px; padding: 10px 16px; border: 1px solid var(--red-deep); background: #fff5f7; color: var(--red-deep); text-decoration: none; font-weight: 600; }
-nav a:hover { background: #f8e9ed; }
-nav [aria-current] { background: var(--red-deep); color: white; }
-nav span { opacity: .55; cursor: not-allowed; }
-h2 { font-size: 26px; margin: 4px 0 14px; }
-h3 { font-size: 18px; margin: 0 0 10px; }
-section { background: var(--panel); border: 1px solid var(--line); padding: 14px; margin: 14px 0; }
-.notice { padding: 12px 14px; margin: 14px 0; border: 1px solid #e4cfaa; background: #fff4e0; color: #8a5300; }
-fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 15px; }
-fieldset label { display: block; padding: 6px 0; }
-select, button { font: inherit; min-height: 40px; padding: 8px 12px; border: 1px solid #aeb2b8; border-radius: 2px; }
-select { background: white; color: var(--text); }
-button { cursor: pointer; background: var(--red); color: white; border-color: var(--red); font-weight: 600; }
-button:hover { background: var(--red-deep); border-color: var(--red-deep); }
-button.secondary { background: white; color: var(--red-deep); border-color: var(--red-deep); }
-button.secondary:hover { background: #fff5f7; }
-input[type="checkbox"] { accent-color: var(--red-deep); }
-label { line-height: 1.5; }
-button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--red-deep); outline-offset: 2px; }
-.actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
-.actions > label { display: grid; gap: 5px; }
-table { width: 100%; border-collapse: collapse; }
-caption { padding: 12px; font-weight: 600; text-align: left; }
-th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); }
-th { background: #e7e8eb; }
-.scroll { overflow: auto; }
-svg { width: 100%; height: auto; max-height: 340px; }
-#feedback { font-weight: bold; }
-#warnings { color: #8a5300; }
-small { display: block; margin-top: 12px; color: var(--muted); }
-footer { max-width: 1240px; margin: auto; padding: 20px; color: var(--muted); }
-@media (max-width: 600px) {
-  header { flex-wrap: wrap; gap: 10px; padding: 8px 16px; }
-  header h1 { font-size: 23px; }
-  header span { width: 100%; margin: 0 0 8px; }
-  main { padding: 14px; }
-}
+:root{--red:#800020;--line:#ddd;--bg:#f4f4f9}*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:var(--bg);color:#292929}header{background:var(--red);color:white;padding:20px;display:flex;align-items:center;gap:18px}header img{width:64px;height:64px;object-fit:contain}header h1{font-size:26px}header span{margin-left:auto}main{max-width:1250px;margin:auto;padding:24px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}nav a,nav span{padding:12px 20px;border:1px solid var(--red);color:var(--red);text-decoration:none;border-radius:5px}nav [aria-current]{background:var(--red);color:white}section,.notice{background:white;border:1px solid var(--line);padding:20px;margin:16px 0;border-radius:8px}.notice{background:#fff5df}fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:15px}fieldset label{display:block;padding:6px 0}select,button{font:inherit;padding:10px;border:1px solid #aaa;border-radius:4px}button{cursor:pointer;background:var(--red);color:white}button.secondary{background:white;color:var(--red)}label{line-height:1.5}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #125a9c;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:end}.actions>label{display:grid;gap:5px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{background:#eee}.scroll{overflow:auto}svg{width:100%;height:auto;max-height:340px}#feedback{font-weight:bold}#warnings{color:#7b2600}small{display:block;margin-top:12px}footer{padding:20px;color:#555}
 </style>
 </head>
 <body>
 <header><img src="../logo.jpeg" alt=""><h1>Materials Database</h1><span>Prototype user · no live sign-in</span></header>
 <main>
-<nav aria-label="Main navigation"><a href="../index.html">Upload</a><a href="review-queue.html">Review Queue</a><a href="search-view.html">Materials</a><a href="analysis.html" aria-current="page">Analysis</a></nav>
+<nav aria-label="Main navigation"><a href="../index.html">Upload shell</a><span>Review queue (not integrated)</span><a href="search-view.html">Materials</a><a href="analysis.html" aria-current="page">Analysis</a></nav>
 <h2>Compare material properties</h2>
 <p class="notice">Synthetic-data prototype. Snowflake, SSO, source PDFs, audit logging and export are not connected. Never upload sponsor data here.</p>
 <section><h3>Selected records</h3><p id="handoff"></p><fieldset id="records"><legend>Choose illustrative records</legend></fieldset><button class="secondary" id="clear" type="button">Clear selection</button></section>
@@ -96,9 +43,9 @@ function draw(result,view){
  if(view==='trend'){
   const dates=vals.map(v=>Date.parse(v.date)),lo=Math.min(...dates),hi=Math.max(...dates);
   const points=vals.map((v,i)=>[hi===lo?500:90+(dates[i]-lo)/(hi-lo)*820,base-v.value/max*height]);
-  svg.append(element('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--red-deep)','stroke-width':3}));
-  points.forEach(([x,y],i)=>{svg.append(element('circle',{cx:x,cy:y,r:5,fill:'var(--red-deep)'}));const t=element('text',{x,y:base+25,'text-anchor':'middle','font-size':16});t.textContent=vals[i].date;svg.append(t);});
- }else vals.forEach((v,i)=>{const x=60+i*900/n;svg.append(element('rect',{x,y:base-v.value/max*height,width:Math.max(10,650/n),height:Math.max(0,v.value/max*height),fill:'var(--red-deep)'}));const t=element('text',{x,y:base+25,'font-size':14});t.textContent=view==='range'?v.name:`Record ${v.id}`;svg.append(t);});
+  svg.append(element('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#800020','stroke-width':3}));
+  points.forEach(([x,y],i)=>{svg.append(element('circle',{cx:x,cy:y,r:5,fill:'#800020'}));const t=element('text',{x,y:base+25,'text-anchor':'middle','font-size':16});t.textContent=vals[i].date;svg.append(t);});
+ }else vals.forEach((v,i)=>{const x=60+i*900/n;svg.append(element('rect',{x,y:base-v.value/max*height,width:Math.max(10,650/n),height:Math.max(0,v.value/max*height),fill:'#800020'}));const t=element('text',{x,y:base+25,'font-size':14});t.textContent=view==='range'?v.name:`Record ${v.id}`;svg.append(t);});
  const label=element('text',{x:25,y:top,'font-size':16});label.textContent=`${result.unit} · largest plotted value ${max}`;svg.append(label);
  $('chart').append(svg);
 }
