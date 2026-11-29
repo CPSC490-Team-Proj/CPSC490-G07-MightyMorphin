@@ -422,6 +422,11 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)|Feature|Secure source-document retrieval|[[story:#18]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/18)|[@](https://github.com/)|Sprint 4|
 |[[feature:#166]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/166)|Feature|Persist workflow status|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
 |[[feature:#167]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/167)|Feature|Persist candidate material records|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
+|[[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)|Task|Unify the prototype pages' layout and navigation|Objective 3.1|[@GwenNguyen2604](https://github.com/GwenNguyen2604)|Sprint 4|
+|[[task:#197]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/197)|Task|Explain the data-flow diagram (Figure 4) in the proposal|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#198]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/198)|Task|Write one environment paragraph per technology choice|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)|Task|Replace the Goal 1 planned-activities rows with paragraphs|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#200]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/200)|Task|Link tasks#195 and task#197-#199 in proposal §4|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 
 ### Prototype page 5 — Analysis results
 
