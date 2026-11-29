@@ -304,7 +304,8 @@ The system must preserve the review outcome and pass it to Goal 2. Approval, rej
 **Goal 1 Boundary**<br>
 Goal 1 includes document intake, processing, digital extraction, scanned-document OCR, candidate-record normalization, error handling, validation, review, approval, and rejection. It establishes the workflow that transforms an uploaded PDF into an approved or rejected candidate.
 
-Goal 1 does not permanently store the original PDF, permanent workflow history, candidate records, review history, or approved material records. It also does not provide the normal Employee search, record-viewing, comparison, or analytical features. These functions are addressed by Goals 2 and 3.
+Goal 1 does not permanently store the original PDF, permanent workflow history, candidate records, review history, or approved material records. It also does not provide the normal Employee search, record-viewing, comparison, or analytical features. These functions are addressed by Goals 2 and 3.<br>
+
 [[task:#46]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/46)
 
 
@@ -372,7 +373,7 @@ The system must also avoid partial storage states. If a multi-record write or Sn
 **Goal 2 Boundary**<br>
 Goal 2 includes original-document storage, metadata retention, operational workflow storage, candidate-record storage, review-history storage, approved Snowflake ingestion, duplicate prevention, retry tracking, and source-to-record traceability.
 
-Goal 2 does not implement the document-upload interface, text extraction, OCR, validation rules, or Employee review interface defined in Goal 1. It also does not implement the Employee-facing search, filtering, comparison, or visualization features defined in Goal 3.
+Goal 2 does not implement the document-upload interface, text extraction, OCR, validation rules, or Employee review interface defined in Goal 1. It also does not implement the Employee-facing search, filtering, comparison, or visualization features defined in Goal 3.<br>
 
 [[task:#58]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/58)
 
@@ -462,7 +463,7 @@ Every export should be retained as an audit event. The audit information can ide
 **Goal 3 Boundary**<br>
 Goal 3 includes Employee authentication and authorization, approved-record searching, filtering, record-detail viewing, property comparison, specification comparison, out-of-spec identification, historical trends, mechanical-property ranges, and result export.
 
-Goal 3 does not accept uploaded documents, perform OCR, extract data, validate candidate records, permanently store original source documents, retain operational workflow state, or ingest records into Snowflake. Those earlier workflow and storage responsibilities belong to Goals 1 and 2.
+Goal 3 does not accept uploaded documents, perform OCR, extract data, validate candidate records, permanently store original source documents, retain operational workflow state, or ingest records into Snowflake. Those earlier workflow and storage responsibilities belong to Goals 1 and 2.<br>
 
 [[task:#59]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/59)
 
