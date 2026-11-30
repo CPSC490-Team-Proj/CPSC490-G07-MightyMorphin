@@ -6,39 +6,8 @@
     <title>Materials Database - Material details</title>
     <link rel="icon" href="data:,">
     <style>
-        /* Same look as the page 3 screen (validation.html). */
-        :root {
-            --red: #C8102E;
-            --red-deep: #80001f;
-            --bg: #f4f4f9;
-            --panel: #ffffff;
-            --border: #d7d7de;
-            --text: #292929;
-            --muted: #5d5d66;
-            --ok-bg: #e9f5ec;
-            --ok: #1f6b35;
-            --err-bg: #fdecee;
-            --err: #a0001c;
-        }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--text); }
-        header {
-            background: var(--red); min-height: 76px; padding: 0 20px;
-            display: flex; align-items: center; gap: 20px; color: white;
-        }
-        .logo { width: 68px; height: 68px; object-fit: contain; }
-        .divider { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.5); }
-        .brand { font-size: 28px; font-weight: 600; }
-        .header-right { margin-left: auto; font-size: 15px; }
-        main { padding: 14px 20px 24px; max-width: 1240px; margin: 0 auto; }
-
-        nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-        nav.tabs a, nav.tabs span {
-            min-width: 140px; padding: 10px 16px; border: 1px solid var(--red-deep);
-            background: #fff5f7; color: var(--red-deep); text-decoration: none; font-weight: 600;
-        }
-        nav.tabs span[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-        a:focus-visible, button:focus-visible { outline: 2px solid var(--red-deep); outline-offset: 2px; }
+        /* Palette, header, layout and navigation come from shared/theme.css (#195). */
+        :root { --ok-bg: #e9f5ec; --ok: #1f6b35; --err-bg: #fdecee; --err: #a0001c; }
 
         h1 { font-size: 26px; margin: 4px 0 4px; overflow-wrap: anywhere; }
         .subline { margin: 0 0 14px; color: var(--muted); }
@@ -77,32 +46,18 @@
         .hint { font-size: 13px; color: var(--muted); }
         .hidden { display: none !important; }
         @media (max-width: 600px) {
-            header { flex-wrap: wrap; gap: 10px; padding: 8px 16px; }
-            .logo { width: 44px; height: 44px; }
-            .brand { font-size: 22px; }
-            .header-right { margin-left: 0; width: 100%; font-size: 14px; }
-            main { padding: 12px 16px 20px; }
-            nav.tabs a, nav.tabs span { min-width: 0; flex: 1 1 40%; }
             dl { grid-template-columns: 1fr; }
             dt { margin-top: 6px; }
         }
     </style>
+    <link rel="stylesheet" href="shared/theme.css">
+    <script src="shared/navigation.js" defer></script>
 </head>
 <body>
-<header>
-    <img class="logo" src="/logo.jpeg" alt="Logo">
-    <div class="divider"></div>
-    <div class="brand">Materials Database</div>
-    <div class="header-right">Demo Reviewer (SSO mocked)</div>
-</header>
+<header><img src="../logo.jpeg" alt=""><div class="brand">Materials Database</div><span class="header-meta">Prototype user · no live sign-in</span></header>
 
 <main>
-    <nav class="tabs" aria-label="Main navigation">
-        <span aria-disabled="true" title="The page 1 upload prototype is separate (#86)">Upload</span>
-        <a href="validation.html">Review queue</a>
-        <a href="search-view.html">Materials</a>
-        <a href="analysis.html">Analysis</a>
-    </nav>
+    <nav data-app-navigation="materials"></nav>
 
     <div class="layout">
         <section class="panel" aria-labelledby="list-heading">

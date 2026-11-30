@@ -246,3 +246,12 @@ def test_dod1_storage_failure_is_503_not_a_crash(client, monkeypatch):
     response = client.get(f"/materials/{APPROVED}")
     assert response.status_code == 503
     assert response.json()["code"] == "storage_unavailable"
+
+
+def test_detail_page_uses_shared_theme_and_navigation(client):
+    # #195: every screen loads the shared theme and navigation; this one marks Materials.
+    page = client.get("/ui-tabs/material-detail.html").text
+    assert "shared/theme.css" in page
+    assert "shared/navigation.js" in page
+    assert 'data-app-navigation="materials"' in page
+    assert 'class="tabs"' not in page
