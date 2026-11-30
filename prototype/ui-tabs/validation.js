@@ -114,7 +114,10 @@ function render(data) {
         `  |  ${flags} field${flags === 1 ? '' : 's'} require${flags === 1 ? 's' : ''} attention`,
     );
     if (r.review_status === 'APPROVED') {
-        sub.append(`  |  Approved by ${r.approved_by} at ${r.approved_at}`);
+        sub.append(`  |  Approved by ${r.approved_by} at ${r.approved_at}  |  `);
+        const details = text('a', 'View material details');  // #113
+        details.href = `material-detail.html?id=${r.record_id}`;
+        sub.append(details);
     }
 
     const rows = el('field-rows');
@@ -128,6 +131,11 @@ function render(data) {
     );
 
     const source = data.source || {};
+    const copy = data.stored_copy;
+    el('stored-copy').classList.toggle('hidden', !copy);
+    el('stored-copy').textContent = copy
+        ? `Stored copy: ${copy.s3_object_key} (${source.available ? 'checksum verified' : source.problem})`
+        : '';
     el('pdf-frame').classList.toggle('hidden', !source.available);
     el('pdf-missing').classList.toggle('hidden', readOnly || source.available);
     el('pdf-readonly').classList.toggle('hidden', !readOnly);

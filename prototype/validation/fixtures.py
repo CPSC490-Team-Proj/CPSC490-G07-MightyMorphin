@@ -1,4 +1,4 @@
-"""Synthetic demo data: four records and generated PDFs.
+"""Synthetic demo data: five records and generated PDFs.
 
 Nothing here comes from Edwards. Material IDs, lots, vendors and values are
 invented for the demo, and every generated PDF is stamped as a synthetic
@@ -9,6 +9,7 @@ Record 1  FLAGGED   low-confidence tensile strength, missing elongation (the wir
 Record 2  PENDING   no flags, ready to approve
 Record 3  FLAGGED   its PDF copy is missing from storage, so it cannot be approved
 Record 4  APPROVED  opens read-only
+Record 5  PENDING   internal test report with no vendor and no lot (#113: optional data absent)
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from .store import Store
 SYNTHETIC_MARK = "SYNTHETIC SAMPLE - NOT A REAL CERTIFICATE"
 DEMO_REVIEWER_ID = 1
 EXTRACTED_AT = "2026-11-20T16:00:00Z"
+APPROVED_AT = "2026-11-21T17:30:00Z"
 
 PROPERTY_TYPES = [
     ("Tensile strength", "MPa"),
@@ -47,6 +49,9 @@ RECORDS = [
      [("Tensile strength", "720", 0.98, None),
       ("Elongation", "22", 0.97, None)],
      [("Tensile strength", "720 MPa"), ("Elongation", "22 %")], True),
+    (5, "internal-test-report-005.pdf", "TEST_REPORT", "DIGITAL", None, "M-005", None, "PENDING",
+     [("Yield strength", "505", 0.96, None)],
+     [("Yield strength", "505 MPa")], True),
 ]
 
 
@@ -90,27 +95,21 @@ def make_pdf(title: str, lines: list[str], page_two: list[str]) -> bytes:
 
 
 def load(store: Store, documents: DocumentStore) -> None:
-    """Create the schema and the four demo records."""
+    """Create the schema and the five demo records."""
     store.create_schema()
     role = store.execute("INSERT INTO ROLE (name) VALUES ('R_AND_D')")
     store.execute(
         "INSERT INTO APP_USER (user_id, role_id, email, display_name) VALUES (?, ?, ?, ?)",
         (DEMO_REVIEWER_ID, role, "demo.reviewer@example.com", "Demo Reviewer"),
     )
-    type_ids = {
-        name: store.execute(
-            "INSERT INTO PROPERTY_TYPE (name, standard_unit) VALUES (?, ?)", (name, unit)
-        )
-        for name, unit in PROPERTY_TYPES
-    }
-    vendors: dict[str, int] = {}
+    for name, unit in PROPERTY_TYPES:
+        store.execute("INSERT INTO PROPERTY_TYPE (name, standard_unit) VALUES (?, ?)", (name, unit))
     for (record_id, filename, doc_type, input_type, vendor, material, lot, status,
          values, printed, keep_pdf) in RECORDS:
-        if vendor not in vendors:
-            vendors[vendor] = store.execute("INSERT INTO VENDOR (name) VALUES (?)", (vendor,))
         pdf = make_pdf(
             f"{'Certificate of Conformance' if doc_type == 'COC' else 'Test report'} - {filename}",
-            [f"Vendor: {vendor}", f"Material ID: {material}", f"Lot number: {lot}", "",
+            [f"Vendor: {vendor or 'none (internal test)'}", f"Material ID: {material}",
+             f"Lot number: {lot or 'not stated'}", "",
              "Mechanical properties"] + [f"  {name}: {shown}" for name, shown in printed],
             ["Illustrative values for the CPSC 490 page 3 prototype.",
              "Not derived from any real certificate or test report."],
@@ -120,34 +119,16 @@ def load(store: Store, documents: DocumentStore) -> None:
         # out of storage to demonstrate a missing source.
         if keep_pdf:
             documents.put(object_key, pdf)
-        document_id = store.execute(
-            """INSERT INTO SOURCE_DOCUMENT (vendor_id, uploaded_by, filename, doc_type,
-                   input_type, s3_object_key, checksum, status, uploaded_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'DONE', ?)""",
-            (vendors[vendor], DEMO_REVIEWER_ID, filename, doc_type, input_type,
-             object_key, checksum(pdf), EXTRACTED_AT),
+        document_id = store.add_source_document(
+            filename=filename, doc_type=doc_type, input_type=input_type,
+            s3_object_key=object_key, checksum=checksum(pdf),
+            uploaded_by=DEMO_REVIEWER_ID, vendor=vendor, uploaded_at=EXTRACTED_AT,
         )
-        material_id = store.execute(
-            "INSERT INTO MATERIAL (material_code, name) VALUES (?, ?)", (material, material)
-        )
-        lot_id = store.execute(
-            "INSERT INTO LOT (material_id, vendor_id, lot_number) VALUES (?, ?, ?)",
-            (material_id, vendors[vendor], lot),
-        )
-        approved = status == "APPROVED"
-        store.execute(
-            """INSERT INTO MATERIAL_RECORD (record_id, document_id, material_id, lot_id,
-                   approved_by, review_status, extracted_at, approved_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (record_id, document_id, material_id, lot_id,
-             DEMO_REVIEWER_ID if approved else None, status, EXTRACTED_AT,
-             "2026-11-21T17:30:00Z" if approved else None),
-        )
-        for name, value, confidence, flag in values:
-            unit = dict(PROPERTY_TYPES)[name]
-            store.execute(
-                """INSERT INTO PROPERTY_VALUE (record_id, property_type_id, value,
-                       unit_as_printed, confidence, flag_reason)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                (record_id, type_ids[name], value, unit, confidence, flag),
-            )
+        # Mocked extraction: the fixture values stand in for the OCR passes.
+        created = store.add_extracted_record(document_id, material, lot, values, EXTRACTED_AT)
+        if created != record_id:
+            raise RuntimeError("fixture record ids must stay 1-5")
+        if status == "APPROVED":
+            store.approve(record_id, DEMO_REVIEWER_ID, APPROVED_AT)
+        elif store.get_record(record_id)["review_status"] != status:
+            raise RuntimeError(f"fixture record {record_id}: flags do not give status {status}")
