@@ -851,7 +851,7 @@ To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bi
 > Identifies tasks (project objectives) to be performed, milestones to be
 > met, and the estimated number of hours for each task.
 
-This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [6]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
+This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [7]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
 
 | Task (objective) | Milestone | Owner | Est. hours | Sprint phase |
 |-------------------------|---------|----------------|--------|-------------|
@@ -970,9 +970,9 @@ not an AI tool assisted with it.
     <https://docs.cloud.google.com/document-ai/docs/processors-list#processor_form-parser>. [Accessed: Nov. 29, 2026].<br><br>
 [5] NASA Glenn Research Center, "Shape Memory Materials Database." 
     <https://shapememory.grc.nasa.gov/>. [Accessed: Nov. 28, 2026].<br><br>
-[6] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
-  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
 [6] Snowflake, "Overview of constraints," Snowflake Documentation.
     <https://docs.snowflake.com/en/sql-reference/constraints-overview>. [Accessed: Nov. 27, 2026].<br><br>
+[7] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
+  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
 
   [[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)
