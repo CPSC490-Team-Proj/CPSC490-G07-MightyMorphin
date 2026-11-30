@@ -1140,6 +1140,8 @@ To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bi
 
 [[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)
 
+[[task:#224]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/224)
+
 ## 6. Project Timeline
 
 > Identifies tasks (project objectives) to be performed, milestones to be
