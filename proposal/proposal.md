@@ -244,24 +244,33 @@ Search, filtering, comparison, and historical analysis use approved material rec
 
 Key: Diamond = decision; oval = user entity; cylindar = database; rectangles = process
 
+![Page 5 analysis sequence showing authorization, approved-record retrieval and result/error paths](../docs/design/sequence-analysis/analysis-sequence.png)
+
+*Figure 6.5. Analysis Results Sequence Diagram. Selected material-record IDs pass from Materials to Analysis, which requests a property and view through the backend and receives either eligible results or an explanation of why analysis is unavailable.*
+
+Figure 6.5 continues the record-selection interaction in Figure 6.4. An authorized user chooses records on the Materials screen and opens Analysis with their identifiers; the analysis screen requests the active property and the comparison, trend or range view. The request runs on entry and is repeated when the property or view changes, so the displayed result corresponds to the current controls. Passing identifiers rather than treating values supplied by the browser as authoritative allows the service to retrieve the permitted source values. The [editable sequence source](../docs/design/sequence-analysis/analysis-sequence.md) accompanies the exported figure. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94)
+
+The backend checks the session, permissions and request before delegating to the analysis service. This separates access control from drawing a table or chart: a selected identifier is not itself permission to read a record. The analysis service reads only selected approved records within the user's authorized scope. The Materials store in this figure represents Snowflake, including its approved-material dataset; pending and flagged candidates may exist in Snowflake's operational storage but are not eligible for normal analysis. An expired session, denied access or invalid request returns an explanation to the screen while preserving the selection. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94) · [[task:#119]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/119)
+
+On the successful path, the store returns matching values with their units and dates. The service checks whether the requested view has enough compatible data before constructing the result. Comparison presents corresponding values side by side, a trend uses dated points, and a range reports minimum and maximum values. The design preserves stored precision rather than silently rounding intermediate values. It also avoids combining incompatible units as though their numeric values were directly comparable; conversion rules and API contracts remain open design decisions. Specification-limit conclusions are permitted only when sponsor-supplied limits exist and the units are compatible. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
+
+The alternative branches distinguish a failed read from a valid request with too little usable data. A store failure travels back through the service and API as an unavailable result, and the screen offers retry without discarding the user's choices. A successful read containing no eligible records or insufficient compatible values instead returns an empty result with its reason, allowing the user to change the selection, property or view. When some values are excluded but enough remain, results include warnings so the table or chart can explain the omissions. This avoids presenting an empty chart as a successful comparison or encouraging repeated retries when the actual problem is missing data. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94)
+
+The figure is the intended service interaction, not evidence that the production integrations are deployed. The current Page 5 prototype exercises selection, eligibility checks, result rendering and simulated failure feedback using synthetic JavaScript records. Its authentication, Snowflake retrieval and backend service boundary are not connected, so production authorization must still be enforced on the server when those integrations are built. The diagram intentionally leaves final routes, unit conversion and later export behavior unspecified. Its correspondence with the prototype is described in the Page 5 implementation subsection below. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
+
 ![UI wireframes showing document upload, review, validation, material records and analysis](../docs/design/ui-wireframe.png)
 
 *Figure 5. UI Wireframes. Screen navigation and interaction notes are included in the overview.*
 
-The five user screens separate PDF upload, processing/review queue, validation,
-material search, and analysis. Existing PDFs are accepted without physical
-scanning; at OCR processing they are saved to AWS, while candidate values,
-pending items, validation results and approved records live in Snowflake with
-distinct review statuses. Validation makes three checks with an approximately
-90% confidence target; aggregation and exact thresholds remain unspecified.
-Review places editable values beside the source PDF, preserving human approval
-instead of treating every extracted value as verified. A separate queue was
-chosen over putting processing and correction into a single upload screen.
-Regular user history panels were removed because audit-log investigation and
-export belong to the Manager. Search retains source-document links and passes
-selected approved records to comparison. Exact permissions, the Manager UI,
-confidence aggregation and later export behavior are not designed here.
-[[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122)
+The Upload screen in Figure 5 begins with existing digital or already-scanned PDF Certificates of Conformance and material test reports; physical scanning is outside the application. It provides single or batch selection, document type per file, an optional vendor and an explicit action to begin processing. File-level feedback lets the user identify an invalid document or unsuccessful handoff without assuming that every selected file became a usable record. Keeping intake focused on document submission avoids placing extraction correction and approval inside the upload form. These are wireframe interactions: the current Page 1 implementation is still a navigation shell, and the runnable upload workflow is separate work under feature 86. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#86]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/86)
+
+The Processing and Review Queue screen makes the distinction between processing status and review status visible. A document can be processing, failed or unsupported before it produces candidate data; a candidate awaiting human action can be pending or flagged. The queue places document identity, status, feedback and the next relevant action together, so a user can open a candidate for validation or investigate a failed attempt. This separate screen was chosen over a single upload-and-edit page because processing may finish after submission and different documents can need different actions. An approved record belongs in Materials rather than continuing to appear as an item waiting for review. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#93]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/93)
+
+The Validation screen places extracted fields beside the source PDF so a reviewer can check a value in context, correct it and resolve required flags. Saving a draft and approving a record are separate actions: a saved correction does not itself make the candidate approved. The intended storage boundary keeps structured candidate values, pending items, validation results and review events in Snowflake, while the original PDF is retained in AWS storage, with S3 proposed. The team's three-check and approximately 90 percent confidence rule determines when extraction requires attention; the aggregation method and exact confidence calibration remain unspecified. Corrections and approvals retain their user and timestamp, but the removed ordinary-user history panels do not imply a general audit-log browser. Audit investigation and export belong to the Manager workflow. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#88]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/88)
+
+The Materials screen is the entry point for finding and inspecting approved information. Its material/lot, vendor and source-type controls sit above the results so the user can see which criteria a search is intended to apply. A selected result exposes material properties, units and its source-document reference; selecting records for comparison passes their identifiers to Analysis. Retaining the source reference was preferred to presenting extracted numbers without supporting evidence. The wireframe describes the intended search and detail behavior; the current Page 4 prototype still uses its own fixtures and does not yet implement server-backed filtering or the shared approved-record dataset. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#90]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/90)
+
+The Analysis screen keeps the selected materials, property values and units visible alongside the comparison and visualization controls. Comparison, trend and range are separate view choices, and missing or incompatible values require an explanation instead of an apparently complete chart. The screen does not assume sponsor specification limits have been supplied and therefore cannot make a compliance conclusion from an illustrative value alone. The wireframe uses a persistent navigation bar across the screens to make the longer upload-to-analysis journey understandable. Exact role permissions, the Manager interface, confidence aggregation and the later export workflow remain undesigned; the shared-layout task turns the navigation concept into a consistent prototype shell without settling those production decisions. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95) · [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)
 [[task:#41]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/41)
 
 
@@ -295,6 +304,248 @@ Several parts of this flow are not designed yet. Authentication through Edwards 
 
 *Figure 6.4. Search, View, and Record Selection Sequence Diagram. The figure shows how a user searches for records by entering filter criteria in the GUI. The request is sent through the Query Service and Database Driver to retrieve matching database records, which are returned and displayed in a results table. Users can select a record to view its details or select two records, enabling the Compare button and passing the selected records to the Compare tab.*
 
+<h3>Goal 1: Snowflake Setup and Document Ingestion/Validation</h3>
+
+**Purpose**<br>
+The first goal establishes the intake and verification workflow for material documentation. Edwards employees currently rely on documents such as Certificates of Conformance (CoCs) and material test reports to locate information about materials, vendors, lots, mechanical properties, and processing details. These documents can exist in multiple formats, may originate from different vendors, and may contain data in different locations or use different terminology. Goal 1 creates the process through which supported PDF documents enter the system, are processed automatically, and are reviewed before their data can be treated as approved material information.
+
+The primary outcome of Goal 1 is not a final material database record. Its outcome is a reviewed candidate record and a documented processing result that can be handed off to the permanent-storage and Snowflake-ingestion functions in Goal 2. This separation is important because a document may be uploaded successfully while extraction, validation, approval, or later ingestion still requires attention.
+Snowflake and Processing Environment
+The project will establish a Snowflake account hosted on AWS. The development environment will include the database structure, schema, warehouse, security roles, and least-privilege grants needed to support approved material-data storage in later goals. The system will also use a sponsor-approved AWS EC2 environment for the application or document-processing component that communicates with Snowflake.
+
+Access to Snowflake must be configured securely. Credentials, connection details, and other sensitive values must be supplied through secure environment configuration rather than hard-coded in the application or stored in the project repository. This protects the Snowflake environment from accidental disclosure and supports a safer deployment process.
+
+The Goal 1 environment must be prepared to support later approved-record ingestion, but it must not treat incoming or unreviewed extraction results as approved Snowflake material records. At this stage, documents and candidate data remain part of the intake, processing, and review workflow.
+
+**Document Intake**<br>
+An authorized Employee begins the workflow by submitting a supported PDF document. The document may be a CoC, a material test report, or another source type approved for the initial release. The user may submit one document individually or submit a collection of documents through the batch-processing workflow.
+
+When a document is submitted, the system validates the upload before it begins extraction. The system checks whether the file is a supported PDF, whether it can be opened, and whether it is suitable for the processing workflow. The system creates an intake reference that identifies the submission throughout its lifecycle. It also generates a checksum, which is a value derived from the file contents and can later help demonstrate whether two files are identical or whether a source document has changed.
+
+The intake result must be visible to the Employee. A successful intake result should communicate that the document has been accepted for processing. It should not imply that the document has already been successfully extracted, validated, approved, or stored as an approved material record. A document can be accepted into the workflow and still later fail extraction, require review, or be rejected.
+
+**Digital and Scanned Document Processing**<br>
+The system will support two major PDF categories. A digital PDF contains an embedded text layer and is typically generated directly by a computer system. A scanned PDF is made from an image of a physical document or older record and may not contain text that can be extracted directly.
+
+When the document contains embedded text, the system routes it to the digital extraction path. The system reads the available text and applies the extraction approach needed to identify material information. When the document is scanned, the system routes it to the OCR path. OCR converts visible page images into machine-readable text that can then be interpreted by the extraction process.
+
+Scanned documents are expected to be more uncertain than digital documents because OCR accuracy can be affected by image quality, skewed pages, faded text, handwriting, tables, poor scan resolution, unusual fonts, or damaged documents. For this reason, the system runs Snowflake OCR three times for each scanned PDF and retains the confidence result from each run. If the document remains below the required 90 percent confidence threshold after the third run, the system flags the document for reviewer attention.
+
+The confidence threshold is not intended to prove that every extracted value is correct. Instead, it identifies documents that require closer review because the OCR process did not achieve the expected confidence level. A document that exceeds the threshold may still contain values that need validation, while a document below the threshold may still be usable after Employee review and correction.
+
+**Candidate Material-Record Creation**<br>
+After document text is available, the system extracts material information and creates a normalized candidate material record. A candidate record is a temporary representation of the information found in a document. It is not yet an approved material record and should not be made available through the normal material search and analysis functions.
+
+The candidate record can include the following information when present in the document:
+| Candidate-record element | Purpose |
+|---|---|
+| Material identifier | Identifies the material described in the document. |
+| Material name | Provides a human-readable material description when available. |
+| Vendor information | Identifies the supplier or source associated with the material or document. |
+| Lot number | Identifies the production lot associated with the material. |
+| Document type | Identifies whether the source is a CoC, material test report, or another supported type. |
+| Material-property values | Captures values such as tensile strength or other supported mechanical properties. |
+| Units | Preserves the unit associated with each extracted property value. |
+| Normalized values | Stores a standardized representation suitable for later comparison and analysis. |
+| Original extracted values | Preserves the value as extracted from the document where needed for traceability. |
+| Processing information | Captures available manufacturing or treatment details contained in the source document. |
+| Extraction-confidence information | Identifies confidence results and supports review of uncertain extraction output. |
+| Validation findings | Records missing, malformed, incompatible, or out-of-range data conditions. |
+
+Normalization is required because source documents may use different labels, layouts, and units. For example, one vendor may list a value under “Tensile Strength,” while another may use an abbreviated label. One document may provide a value in one unit while another provides the corresponding value in a different unit. The system must organize such data into a consistent structure before it can be meaningfully searched, compared, or analyzed.
+
+**Extraction and Validation Exceptions**<br>
+The system must clearly communicate document-processing failures. A document may be unsupported, corrupt, encrypted, unreadable, incomplete, or otherwise unable to be processed. In these cases, the system records the failure and provides an actionable result to the Employee. The application must not state that the document was processed successfully when extraction did not complete.
+
+The system also evaluates the candidate record for conditions that require review. These include missing required values, malformed information, incompatible units, values outside configured plausible ranges, and unresolved low-confidence fields. A plausible-range flag does not necessarily mean that a value is wrong. It means the value differs enough from expected conditions that a human should verify it against the source document.
+
+A candidate record can therefore move into one of several general workflow states:
+| Candidate state | Meaning |
+|---|---|
+| Accepted for processing | The uploaded document passed intake validation and entered the processing workflow. |
+| Processing | The system is extracting text and attempting to identify material information. |
+| Processed with review required | Extraction completed, but confidence, validation, or data-quality findings require review. |
+| Pending review | Candidate information is available for an Employee to inspect and decide upon. |
+| Approved | The Employee confirmed or corrected the candidate record and approved it for Goal 2 storage and ingestion. |
+| Rejected | The Employee determined that the candidate data should not become an approved record. |
+| Failed | The document could not be processed successfully and requires correction, replacement, or other action. |
+| Unsupported | The document type or format is outside the supported workflow. |
+
+**Employee Review, Correction, Approval, and Rejection**<br>
+All authorized Employees can review candidate records. The Employee sees the extracted information, associated units, extraction-confidence details, validation flags, and source-document context. The purpose of the review is to ensure that automated extraction does not introduce incorrect information into the approved material dataset.
+
+An Employee may correct a value if the source document clearly indicates that the extracted value is inaccurate. Corrections may be necessary when OCR misreads a character, when a table is interpreted incorrectly, when a decimal point is missed, when a value is attached to the wrong unit, or when different document layouts cause a field to be mapped incorrectly.
+
+The Employee may approve the record when the material data is complete enough, accurate enough, and suitable for use as an approved record. Approval means that the candidate record is eligible to move to the storage and ingestion workflow. The Employee may reject the candidate if the document does not provide usable material data, if the extraction cannot be confidently corrected, or if the record should not be represented as an approved material record.
+
+The system must preserve the review outcome and pass it to Goal 2. Approval, rejection, and correction are significant events because they establish the human decision that determines whether extracted data can become part of the approved dataset.
+
+**Goal 1 Boundary**<br>
+Goal 1 includes document intake, processing, digital extraction, scanned-document OCR, candidate-record normalization, error handling, validation, review, approval, and rejection. It establishes the workflow that transforms an uploaded PDF into an approved or rejected candidate.
+
+Goal 1 does not permanently store the original PDF, permanent workflow history, candidate records, review history, or approved material records. It also does not provide the normal Employee search, record-viewing, comparison, or analytical features. These functions are addressed by Goals 2 and 3.<br>
+
+[[task:#46]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/46)
+
+
+<h3>Goal 2: Material and Source-Document Storage</h3>
+
+**Purpose**<br>
+The second goal establishes the persistent-data foundation of the Material Data Management System. Goal 1 determines whether a document and its extracted information can be approved. Goal 2 ensures that the original source document, workflow information, reviewer decision, approved data, and Snowflake ingestion outcome are retained in a reliable and traceable manner.
+
+The central principle of Goal 2 is that every approved material record must be traceable to its supporting source document and review decision. An Employee viewing an approved record later should be able to determine what document supported it, who uploaded it, how it was processed, whether it was corrected, who approved it, and whether it was successfully added to Snowflake.
+
+**Original Source-Document Storage**<br>
+When Goal 1 accepts a document, the system stores the original PDF without modification in the approved AWS S3 bucket. Storing the original document without modification is important because it preserves the source evidence supporting the structured material data. The system does not replace the original PDF with extracted text or an altered version of the document.
+
+For each stored source document, the system retains associated metadata. This metadata supports retrieval, integrity checking, accountability, and workflow tracking.
+| Source-document information | Purpose |
+|---|---|
+| Document ID | Provides a unique system identifier for the source document. |
+| Checksum | Supports file-integrity verification and duplicate detection. |
+| Filename | Preserves the original file name supplied during upload. |
+| Uploader | Identifies the Employee who submitted the document. |
+| Upload time | Identifies when the document entered the system. |
+| Document type | Identifies whether the file is a CoC, material test report, or another supported type. |
+| S3 object key | Identifies the document’s storage location in the approved S3 bucket. |
+| Storage reference | Connects workflow and material records to the stored original document. |
+If the source-document storage operation fails, the system records the failure and does not report the document as successfully stored. This protects the integrity of the system because a material record should not appear fully traceable if the source evidence cannot be retrieved.
+
+**Operational Workflow Storage**<br>
+Goal 2 stores the operational history of each document. A document may require multiple processing attempts, may encounter an OCR or extraction error, may be corrected by an Employee, may be rejected, or may require a later ingestion retry. The system retains workflow status and event information so that these conditions can be understood after the initial processing session.
+
+Operational storage includes document-processing status, processing attempts, errors, retry counts, relevant timestamps, OCR-confidence results, and responsible user information where applicable. This information supports accountability and helps Employees and Managers understand the current condition of a document.
+
+For example, if a document is not visible as an approved record, the stored workflow information can indicate whether it is still processing, awaiting review, rejected, failed, or awaiting a retry. Without this operational history, the system would make it difficult to distinguish a missing record from an incomplete workflow.
+
+**Candidate Material-Record Storage**<br>
+The system stores candidate material information returned from Goal 1. Candidate data includes material identifiers, vendor information, lot information, source type, property values, units, normalized values, original extracted values where applicable, and validation findings.
+
+Candidate storage is necessary because the system must retain the information used during review and approval. It also supports future investigation when an Employee needs to understand why a record was rejected, what value was originally extracted, or what change was made during review.
+
+The candidate record remains distinct from the approved Snowflake material record. Candidate data may be incomplete, uncertain, or unapproved. It should not be treated as an ordinary approved record by search and analysis functions until the Employee has reviewed and approved it.
+
+**Review-History Storage**<br>
+When an Employee reviews a candidate record, the system stores the review decision. This includes whether the record was approved or rejected, the identity of the reviewer, the time of the decision, and corrections made during review.
+
+Preserving review history ensures that an approved material record is not simply a collection of values without context. It records the human decision that authorized the record for operational use. This is particularly important when extracted values were corrected, when a record contained low-confidence OCR output, or when later questions arise about the origin of a material-property value.
+
+**Snowflake Ingestion of Approved Data**<br>
+Only an approved candidate record may be inserted into Snowflake as approved material data. When an Employee approves a record, the system stores the approved material information, property values, units, and source-document reference in Snowflake. The system retains the Snowflake record ID produced by the successful ingestion.
+
+The system must prevent records from reaching Snowflake if they are still pending review, invalid, rejected, or affected by unresolved low-confidence fields. This ensures that the searchable and analyzable dataset contains reviewed material information rather than raw extraction output.
+
+The material data inserted into Snowflake is expected to support later retrieval and analysis. It includes the structured values needed by the Goal 3 search and comparison functions, while preserving the source-document relationship required for traceability.
+
+**Ingestion Events, Duplicate Prevention, and Retry Handling**<br>
+Each Snowflake-ingestion attempt is recorded as an event. The event links the source document, candidate record, review decision, ingestion attempt, and Snowflake record ID. This gives the system a complete path from original evidence to approved database record.
+
+The system must prevent duplicate Snowflake records when the same approved record revision is submitted more than once. A duplicate may occur if a user repeats an action, if an integration retries after a network interruption, or if a previously completed ingestion result is not recognized correctly. Duplicate prevention ensures that later searches, comparisons, trends, and property ranges are not distorted by repeated entries.
+
+If a Snowflake-ingestion failure is temporary and eligible for retry, the system retries according to the configured retry limit and delay. Each attempt is recorded, including whether it succeeded or failed. If retries are exhausted, the system retains the failure state for later investigation rather than silently discarding the record.
+
+**Data Integrity and Traceability**<br>
+Goal 2 must preserve relationships between documents, candidate records, reviews, ingestion events, and approved Snowflake records. The operational database should enforce keys and integrity constraints that prevent incomplete or orphaned records. For example, an approved record should not point to a nonexistent source document, and an ingestion event should not exist without an associated candidate record or workflow context.
+
+The system must also avoid partial storage states. If a multi-record write or Snowflake ingestion fails, the system should not leave behind a misleading partial approved record or a broken traceability link. The system must maintain a coherent record of what completed successfully and what requires retry or intervention.
+
+**Goal 2 Boundary**<br>
+Goal 2 includes original-document storage, metadata retention, operational workflow storage, candidate-record storage, review-history storage, approved Snowflake ingestion, duplicate prevention, retry tracking, and source-to-record traceability.
+
+Goal 2 does not implement the document-upload interface, text extraction, OCR, validation rules, or Employee review interface defined in Goal 1. It also does not implement the Employee-facing search, filtering, comparison, or visualization features defined in Goal 3.<br>
+
+[[task:#58]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/58)
+
+
+<h3>Goal 3: Material Search, Viewing, and Analysis</h3>
+
+**Purpose**<br>
+The third goal provides the Employee-facing material-data application. The goal is to make approved material information accessible without requiring Employees to manually locate and read large collections of PDFs. It uses the approved, traceable data created by Goals 1 and 2 to provide a centralized environment for searching, filtering, viewing, comparing, and analyzing material records.
+
+Goal 3 is intentionally limited to approved material data. Candidate records that are pending review, rejected, invalid, or otherwise not approved are not included in the normal material search and analysis dataset. This protects users from making decisions based on uncertain extraction output.
+
+**Authentication and Authorization**<br>
+An Employee must authenticate through the approved internal identity process before accessing the material-data application. The system verifies that the user is authorized before granting access to protected actions, material records, source-document references, or review-history information.
+
+The access model does not separate R&D, Manufacturing, and Modeling into different categories for normal operational use. These groups are represented by the unified Employee actor. Any authorized Employee can access the ordinary material-management functions, including search, filtering, record viewing, comparison, analysis, and authorized result export.
+
+A Manager retains administrative privileges for functions such as managing user access, monitoring processing jobs, and exporting the system audit log. However, regular material-data functions are shared among authorized Employees rather than restricted by department.
+
+**Search for Approved Material Records**<br>
+The Materials page allows an Employee to search approved Snowflake material records. Supported search criteria include material identifier, vendor, lot, and source type. The system displays records that match the selected criteria.
+
+A material identifier may correspond to a material code or name that appears in a source document. Vendor information identifies the supplier or source associated with the material. Lot information supports identification of a specific production lot. Source type identifies the class of document that provided the material information, such as a CoC or material test report.
+
+The search function must return a clear no-results message when no approved record matches the request. This is important because users need to distinguish between a valid search that found no records and a technical failure that prevented data retrieval. The system should also communicate loading conditions, permission problems, and retrieval failures clearly.
+
+**Filtering Search Results**<br>
+Employees can narrow the set of approved records through filters. Supported filters may include material-property criteria, vendor, document type, and date. The system applies all selected filters together, displaying only records that meet each active condition.
+
+For example, an Employee may search for a material identifier and then filter the results to a particular vendor. The Employee may further narrow the dataset to records associated with a specific document type or date range. This enables users to focus on records relevant to a specific investigation rather than reviewing every historical record related to a material.
+
+Filtering is particularly valuable for historical material data because multiple vendors, lots, document types, and dates may be associated with one material. The system should present the active filters clearly so that an Employee understands why a particular set of results is displayed.
+
+**Material Record Detail Viewing**<br>
+When an Employee selects an approved material record, the application displays the record’s available details. This allows the Employee to move from a high-level search result to the engineering and traceability information needed to understand the record.
+
+The detail view may include:
+| Record detail | Employee value |
+|---|---|
+| Material identity | Confirms which material the record represents. |
+| Vendor information | Identifies the supplier or source. |
+| Lot information | Identifies the specific production lot when available. |
+| Source type | Shows whether the information came from a CoC, material test report, or supported source type. |
+| Property values | Displays approved mechanical or material-property values. |
+| Units | Ensures that every numeric value can be interpreted correctly. |
+| Source-document reference | Connects the record to its supporting PDF. |
+| Review context | Provides available information about validation and approval. |
+| Ingestion context | Provides available information about approved-record storage. |
+| Processing information | Displays available process steps or treatment context from the source document. |
+| Specifications | Displays applicable approved material-property limits. |
+
+
+The application must display numeric property values without unintended rounding or loss of precision. Each value must be shown with its unit. Precision and units are essential because engineering decisions may depend on small differences in values, and the same numeric value can have a completely different meaning when paired with a different unit.
+
+**Multi-Record Comparison**<br>
+Employees can select multiple approved material records and compare them. This function is intended to support comparisons among different lots, vendors, documents, or historical periods. The application displays corresponding property values and units side by side.
+
+The system only performs a meaningful comparison when values are compatible. For example, the system may compare the same supported property across selected records after confirming that units are compatible or can be normalized. If a record does not contain the property, contains a missing value, uses an incompatible unit, or cannot be matched to the requested property type, the system explains why comparison is unavailable or incomplete.
+
+This behavior protects Employees from misinterpreting unrelated values as directly comparable. A clear explanation of missing or incompatible data is preferable to displaying an incomplete comparison without context.
+
+**Comparison to Specifications**<br>
+When a material has approved specification limits for a supported property, the system can compare an approved material-property value to those limits. The system displays the measured value, the associated unit, the applicable lower and upper limit where available, and the relevant specification reference.
+
+A property is identified as potentially out of specification when its value falls outside the approved minimum or maximum limit. If a specification has only a minimum or only a maximum, the comparison uses the available limit. If no specification exists for the material and property combination, the system must communicate that specification comparison is unavailable.
+
+The out-of-spec result supports quality review and investigation. It should not be treated as a replacement for professional engineering judgment because a valid decision may require additional context, such as the source document, the applicable revision of a specification, unit interpretation, or an understanding of the material’s intended use.
+
+**Historical Trends**<br>
+The system supports historical trend visualization for compatible approved property values. Trend views organize property values over time using available source-document dates or other approved historical record dates. Employees can use trends to investigate whether a property has changed across lots, vendors, document periods, or other relevant dimensions.
+
+For example, an Employee may examine whether the tensile strength of a material has varied over time, whether records associated with a vendor exhibit a shift in values, or whether a particular period contains unusual measurements. The trend function must only visualize data that is compatible and sufficiently complete for the selected property.
+
+If the system cannot display a trend because selected records contain incompatible units, missing values, unsupported property types, or insufficient date information, it must explain the limitation. A missing or invalid visualization should not be mistaken for evidence that no trend exists.
+
+**Mechanical-Property Ranges**<br>
+The system can display the observed range of a compatible property across the selected approved records. A range identifies the minimum and maximum recorded values for a property. This helps Employees understand the span of historical results, identify unusually high or low values, and select values relevant to engineering analysis or modeling.
+
+Range calculations must use comparable values only. The system should not combine different property types, unnormalized units, or records that lack the required information. When a valid range cannot be calculated, the application explains why the requested analysis is unavailable.
+
+**Result Export**<br>
+Employees can export authorized information from the material-data application. Supported formats include PDF, DOC, and CSV. Exportable content may include search results, record details, property values, selected comparisons, specification comparisons, historical trends, and property ranges.
+
+The system applies the same authorization rules to exports that it applies to on-screen data. An Employee cannot use export functionality to obtain records, source references, or review information that would not be visible through the application.
+
+Every export should be retained as an audit event. The audit information can identify the Employee, the time of export, the type of content exported, and the relevant records or data scope when appropriate. This supports accountability and traceability for use of internal material information.
+
+**Goal 3 Boundary**<br>
+Goal 3 includes Employee authentication and authorization, approved-record searching, filtering, record-detail viewing, property comparison, specification comparison, out-of-spec identification, historical trends, mechanical-property ranges, and result export.
+
+Goal 3 does not accept uploaded documents, perform OCR, extract data, validate candidate records, permanently store original source documents, retain operational workflow state, or ingest records into Snowflake. Those earlier workflow and storage responsibilities belong to Goals 1 and 2.<br>
+
+[[task:#59]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/59)
+
 ### Specification and design documents
 | Document | Kind | Covers | Issues |
 |----------|------|--------|--------|
@@ -311,6 +562,16 @@ Several parts of this flow are not designed yet. Authentication through Edwards 
 |[Specification — Goal 2: Material and Source-Document Storage](../docs/specs/goal-2-storage-management.md)|Specification|Specification document for Goal 2: Centralized Material Data Storage and Management|[[task:#58]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/58)|
 |[Specification — Goal 3: Material Search, Viewing, and Analysis](../docs/specs/goal-3-material-search-viewing-analysis.md)|Specification|Specification document for Goal 3: Material Data Access and Analysis|[[task:#59]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/59)|
 |[Page 5 Analysis Sequence](../docs/design/sequence-analysis/analysis-sequence.md)|Design|Shows approved-record comparison, trend/range requests, and empty/error responses.|[[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94)|
+
+### Shared prototype layout and navigation
+
+The prototype pages use one application shell so that moving between workflows does not also change the visual language. The shared theme restores the original Analysis page's burgundy accent, Arial typography, outlined inactive tabs, solid active tab and light page background. Header spacing, the page width, focus outlines and mobile tab wrapping are defined once instead of being copied independently into every screen. Status and validation colors remain distinct where they convey success, warning or failure; the common burgundy branding does not replace those meanings. [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)
+
+The implementation keeps those shared decisions in [theme.css](../prototype/ui-tabs/shared/theme.css) and the navigation destinations in [navigation.js](../prototype/ui-tabs/shared/navigation.js). Each current page loads both files and identifies its active destination. The same navigation exposes Upload, Review Queue, Validate, Materials and Analysis, with the active page identified for assistive technology as well as by color. Using ordinary links allows direct access to a screen and avoids the previous Materials tabs opening empty placeholder panels. The Upload shell is also served by the validation backend so its relative destination does not return a missing-page error under the documented FastAPI run mode. [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)
+
+Workflow logic remains with its page: the queue keeps its status transitions, validation keeps its backend rules, and analysis keeps its local eligibility and visualization behavior. The Materials-to-Analysis handoff still carries selected IDs. Shared navigation connects the screens but does not join their independent synthetic datasets, add enterprise sign-in or change whether a record is approved. Future upload work can reuse these files instead of choosing another palette or duplicating the navigation. The new material-detail page must adopt the same hooks after its separate PR is integrated; that page is not yet on main. [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195) · [[feature:#86]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/86) · [[task:#113]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/113)
+
+Verification covers both the shell and the existing workflows. The Python suite checks that the backend serves every current screen and shared asset, while the existing controls test checks the extracted navigation and theme rather than expecting them inline. All 58 Python tests and 14 queue/analysis JavaScript tests passed for this change. Browser checks confirmed consistent header colors and tab fonts, one active tab per screen, all 25 navigation destinations, preservation of selected IDs and no horizontal page overflow at a 390-pixel mobile width. The [README](../prototype/README.md#shared-design-and-page-navigation-195) records the static and backend run modes and how a new page opts into the shared files. [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)
 
 ### Planned activities — the work items
 
@@ -399,7 +660,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#138]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/138)|Task|Correct the stale §3 approach and the #52 link|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#139]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/139)|Task|Fix the #78 issue type in the proposal|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)|Task|Complete proposal §5 — Project Outcomes|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
-|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
+|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 4|
 |[[task:#148]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/148)|Task|Complete proposal §7 — AI Usage Disclosure|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)|Task|Complete proposal §8 — References|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#150]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/150)|Task|Sprint 3 Review|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
@@ -427,6 +688,24 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)|Feature|Secure source-document retrieval|[[story:#18]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/18)|[@](https://github.com/)|Sprint 4|
 |[[feature:#166]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/166)|Feature|Persist workflow status|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
 |[[feature:#167]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/167)|Feature|Persist candidate material records|[[story:#19]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/19)|[@](https://github.com/)|Sprint 4|
+|[[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)|Task|Unify the prototype pages' layout and navigation|Objective 3.1|[@GwenNguyen2604](https://github.com/GwenNguyen2604)|Sprint 4|
+|[[task:#197]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/197)|Task|Explain the data-flow diagram (Figure 4) in the proposal|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#198]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/198)|Task|Write one environment paragraph per technology choice|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)|Task|Replace the Goal 1 planned-activities rows with paragraphs|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#200]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/200)|Task|Link tasks#195 and task#197-#199 in proposal §4|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#203]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/203)|Task|Task: Update `proposal/to-word.lua` to the November 18 version|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
+
+### Prototype page 5 — Analysis results
+
+The [Page 5 analysis prototype](../prototype/ui-tabs/analysis.html) implements the analysis interaction using plain HTML and JavaScript and illustrates the result paths described in Figure 6.5. The screen contains a selected-record area, a material-property selector, comparison/trend/range controls, a values table and a chart area. The browser receives record IDs from the Materials page through the query string and resolves them against local synthetic fixtures; unknown IDs produce a warning rather than invented material values. This is a demonstrator of the interaction and analysis rules, not a deployed backend or an engineering approval tool. [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95) · [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94)
+
+Eligibility is checked before values enter the normal analysis result. The local analysis function excludes unapproved records, missing property values and values whose units do not match the selected property, then returns explanations for those omissions. It removes repeated selected identifiers so one record is not counted twice. Comparison and trend require at least two eligible records, while range can report one eligible value. The result table retains each record's identity, date, value and unit so users can inspect what was actually included. No unit conversion or specification-limit assessment is performed. [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
+
+The three views expose different interpretations of the same eligible values. Comparison displays corresponding properties side by side; trend sorts usable dated points and excludes records without a usable date; range reports the selected values' minimum and maximum. Values are returned without intentional rounding, although JavaScript numbers still have normal floating-point limitations and the production precision contract remains an integration requirement. Changing the property or view recomputes the result, and clearing the selection shows an explanatory empty state instead of leaving the previous chart visible. [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
+
+The demonstration also includes a service-failure toggle and retry action. A simulated failure replaces the result with feedback but retains the selection so the user can clear the failure and try again. This illustrates the interaction expected when the future service is unavailable; it does not test a real network outage. Snowflake retrieval, backend authorization, enterprise sign-in, source-PDF access, audit logging and export are mocked or unavailable. Page 3 approvals do not update this page's fixtures, and the Materials page's display fixtures are not yet a shared record model. These boundaries prevent a local successful interaction from being reported as completed end-to-end storage or authorization. [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` and open `http://127.0.0.1:8000/ui-tabs/analysis.html`. The [prototype README](../prototype/README.md#page-5-analysis-prototype-95) explains fixture examples and the failure demonstration. With Node.js 18 or newer, `node --test prototype/ui-tabs/analysis.test.js` runs six behavior checks covering approved values and precision, excluded records, empty and insufficient selections, range extrema, dated trends and duplicate/unsupported requests. Production service integration and final teammate acceptance remain separate from these local checks. [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
 
 ### Prototype page 3 — Validate extracted information
 
@@ -456,7 +735,7 @@ Several choices in the traceability design were made over specific alternatives.
 
 A short example shows how the link is used. In the design, when a certificate of conformance is processed, its PDF is saved to storage under a new key, and the database records that key, the file's checksum and the document type; in the prototype, the demonstration data performs this step. The extraction step then creates a pending or flagged record that points to that document. A reviewer may correct the material identifier, the lot and several property values, and finally approve the record; none of these steps changes which document the record points to. When the approved record is later returned for search, it carries the same key, checksum and document type, so the search page can request the record's source, which re-checks the stored copy against its checksum before the file is shown; the search prototype does not use this yet. If anyone tries to point the record at another document or edit the stored key, the database refuses the change. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
 
-Moving this design from the prototype to Snowflake will need more than a change of connection. On standard Snowflake tables, primary, unique and foreign keys can be declared but are not enforced; only NOT NULL and CHECK constraints are, while Snowflake's hybrid tables do enforce keys [5]. Snowflake also has no triggers that can reject a change. The uniqueness of keys and the rules that keep the link fixed would therefore have to be enforced elsewhere, unless hybrid tables are used for the key constraints: in the backend's write path, in the extraction service that creates records, and through database roles. Snowflake grants privileges per table rather than per column, so the roles used by the application and by import jobs would be given permission to insert and read source documents but not to update, delete or truncate them, and changes to material records would be allowed only through the backend's own role. The prototype's tests describe the required behavior and can be kept as checks against that production code. Several parts are not designed yet: how replacing a PDF is presented to the reviewer, whether the S3 bucket uses versioning or write-once retention to protect the stored files themselves, how long source documents are kept, and which users may open them; the last belongs to secure source-document retrieval. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
+Moving this design from the prototype to Snowflake will need more than a change of connection. On standard Snowflake tables, primary, unique and foreign keys can be declared but are not enforced; only NOT NULL and CHECK constraints are, while Snowflake's hybrid tables do enforce keys [6]. Snowflake also has no triggers that can reject a change. The uniqueness of keys and the rules that keep the link fixed would therefore have to be enforced elsewhere, unless hybrid tables are used for the key constraints: in the backend's write path, in the extraction service that creates records, and through database roles. Snowflake grants privileges per table rather than per column, so the roles used by the application and by import jobs would be given permission to insert and read source documents but not to update, delete or truncate them, and changes to material records would be allowed only through the backend's own role. The prototype's tests describe the required behavior and can be kept as checks against that production code. Several parts are not designed yet: how replacing a PDF is presented to the reviewer, whether the S3 bucket uses versioning or write-once retention to protect the stored files themselves, how long source documents are kept, and which users may open them; the last belongs to secure source-document retrieval. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
 
 ### Prototype page 2 — Processing and review queue
 
@@ -466,18 +745,11 @@ Processing details show the current step and progress and let the user simulate 
 
 ## 5. Project Outcomes
 
-> Describe the outcomes or deliverables, e.g., final project report, user
-> manuals, source code, data or database files, etc.
->
-> Note: the deliverables always include the team GitHub repository, which
-> must already contain prototype v0 (a thin end-to-end proof-of-concept,
-> however small, running when this proposal is submitted). Briefly describe
-> what your v0 demonstrates and how to run it.
+The completed Materials Database system will allow authorized Edwards Lifesciences employees to retrieve and analyze material information through an internal web application. Users will upload existing PDF Certificates of Conformance and material test reports, and the system will extract relevant material identifiers, property values, and units for validation and human review. Original PDFs will be retained in AWS S3, while Snowflake will store structured material data, processing status, and review information. Approved records will support search, filtering, side-by-side comparison, and compatible property trend and range visualizations. Source document references will allow users to trace material values back to the supporting reports. Expected deliverables include the application source code, deployment-ready components and configuration guidance, database schema artifacts, technical and user documentation, test results, and the final project report, maintained in the team's GitHub repository.
 
-〈**One or two paragraphs** explaining the project outcome overall — what will
-exist when the project is finished, and what it will let someone do. Keep it
-prose, not a checklist; name the deliverables inside the paragraphs, and say
-briefly what prototype v0 demonstrates today and how to run it.〉
+The CPSC 490 deliverable demonstrates the five planned screens through separate prototype components. Page 1 currently provides the application header and Upload navigation shell; document selection, upload, and extraction are not implemented in that shell. Page 2 demonstrates a processing and review queue with synthetic statuses, search and filtering, simulated failures and retries, and a review handoff placeholder. Page 3 provides a FastAPI-backed validation workflow for inspecting synthetic extracted values beside generated source PDFs, saving corrections, resolving flags, and approving eligible records, including transaction rollback on simulated write failure. It uses SQLite and a local PDF folder as substitutes for Snowflake and AWS S3. Page 4 displays synthetic material records, search/filter controls, and selection for comparison; its search handler currently logs the entered criteria rather than filtering the records. Page 5 demonstrates comparison, trend and range views, and feedback for missing, incompatible, unapproved, or unavailable data. These components are not yet one integrated pipeline: Page 3 approvals do not update the separate Page 4 and Page 5 fixtures, and navigation and record-ID handoffs remain incomplete. Live Snowflake, AWS, enterprise authentication, and document extraction are not demonstrated by these components; production integration, representative sponsor-document testing, and sponsor acceptance remain work for CPSC 491.
+
+To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root, then open `http://localhost:8000/prototype/index.html`. This Upload shell is the starting page. The other static screens can be opened directly at `http://localhost:8000/prototype/ui-tabs/review-queue.html` for Page 2, `http://localhost:8000/prototype/ui-tabs/search-view.html` for Page 4, and `http://localhost:8000/prototype/ui-tabs/analysis.html` for Page 5. Page 3 requires its backend instead of this static server: stop the static server, follow the Python 3.12+ virtual-environment and dependency setup in the [prototype README](../prototype/README.md#page-3-validation-prototype-88), then run `python3 -m uvicorn validation.app:create_app --factory --host 127.0.0.1 --port 8000` from the `prototype` directory. Open `http://127.0.0.1:8000/` for validation. With its dependencies and pytest installed in that environment, run `python3 -m pytest -q` from `prototype` for the Python tests. The separate queue and analysis logic checks require Node.js 18+; from the repository root, run `node --test prototype/ui-tabs/review-queue.test.js prototype/ui-tabs/analysis.test.js`. Python alone cannot run those JavaScript tests.
 
 [[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)
 
@@ -486,20 +758,49 @@ briefly what prototype v0 demonstrates today and how to run it.〉
 > Identifies tasks (project objectives) to be performed, milestones to be
 > met, and the estimated number of hours for each task.
 
-〈**This is the plan for CPSC 491 next semester — the implementation timeline,
-not this semester's proposal work.** Identify the tasks (your objectives from
-§2), the milestones, and the estimated hours for each, in the order they will
-be built. State the assumptions it rests on (sponsor availability, data
-access, hardware).〉
+This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [5]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
 
 | Task (objective) | Milestone | Owner | Est. hours | Sprint phase |
-|---|---|---|---|---|
-| 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 |
-| 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 |
+|-------------------------|---------|----------------|--------|-------------|
+| Confirm sponsor access, accounts and representative documents (Obj 1.1, 1.3) | M1 | Nguyen Nguyen | 10 | S1: Jan 25–Feb 5 |
+| Set up Snowflake account, roles and schema from Figure 2 (Obj 1.1) | M1 | Liam Wilson | 20 | S1 |
+| Set up the S3 bucket and the deployment pipeline (CI/CD) (Obj 2.1) | M1 | Christopher Pham | 20 | S1 |
+| Evaluate extraction tools on representative documents (Obj 1.3) | M1 | Bhavesh Malhi | 20 | S1 |
+| Backend service and Snowflake data-access layer (Obj 1.5, 2.3) | M1 | Fidelis Okorie | 20 | S1 |
+| Front-end framework, starting from the prototype's shared layout (Obj 3.2–3.5) | M1 | Nguyen Nguyen | 15 | S1 |
+| Document upload (Obj 1.2) | M2 | Christopher Pham | 10 | S2: Feb 8–Feb 19 |
+| Processing handoff and unsupported-document checks (Obj 1.2, 1.4) | M2 | Nguyen Nguyen | 15 | S2–S3 |
+| Candidate records, workflow status and review history (Obj 2.2) | M2 | Liam Wilson | 20 | S2 |
+| Source-document metadata (Obj 2.1) | M2 | Fidelis Okorie | 10 | S2 |
+| Digital PDF extraction and normalization (Obj 1.3) | M2 | Christopher Pham | 35 | S2–S3 |
+| OCR for scanned PDFs with confidence scoring (Obj 1.3) | M2 | Bhavesh Malhi | 35 | S2–S3 |
+| Storage reliability and backups (Obj 2.4) | M3 | Liam Wilson | 15 | S3: Feb 22–Mar 5 |
+| Secure retrieval and display of stored PDFs (Obj 2.1) | M3 | Nguyen Nguyen | 10 | S3 |
+| Validation and approval on Snowflake data (Obj 1.5) | M3 | Fidelis Okorie | 40 | S3–S4 |
+| Multiple layouts, CoCs and test reports (Obj 1.4) | M3 | Christopher Pham | 20 | S4: Mar 8–Mar 19 |
+| Processing queue, extraction failures and low-confidence flags (Obj 1.4) | M4 | Bhavesh Malhi | 40 | S4–S5 |
+| Sign-in with Edwards SSO, user roles and access rules (Obj 3.1) | M4 | Liam Wilson | 25 | S4 |
+| Approved records and source traceability (Obj 2.3, 2.4) | M4 | Fidelis Okorie | 15 | S5: Mar 22–Apr 9 |
+| Extraction accuracy check on sponsor documents (Obj 1.3) | M4 | Christopher Pham | 10 | S5 |
+| Material detail view with source context (Obj 3.3) | M4 | Fidelis Okorie | 10 | S5 |
+| Search and filter approved records (Obj 3.2) | M5 | Liam Wilson | 30 | S5–S6 |
+| Compare approved records (Obj 3.4) | M5 | Fidelis Okorie | 25 | S6: Apr 12–Apr 23 |
+| Visualize compatible property data (Obj 3.5) | M5 | Nguyen Nguyen | 35 | S5–S6 |
+| End-to-end integration and automated tests (all objectives) | M6 | Christopher Pham | 25 | S6–S7 |
+| Security, performance and accessibility review (all objectives) | M6 | Bhavesh Malhi | 25 | S6–S7 |
+| Sponsor acceptance testing and fixes (all objectives) | M6 | Nguyen Nguyen | 20 | S7: Apr 26–May 7 |
+| Documentation and deployment handoff (all objectives) | M7 | Liam Wilson | 10 | Final: May 10–May 14 |
+| Sprint planning, reviews and sponsor meetings (all objectives) | Every sprint | Nguyen Nguyen | 15 | S1–Final |
+| Final demonstration, one share per member (all objectives) | M7 | All members | 50 | Final |
+| **Total** | | | **650** | |
 
-〈Do **not** put this fall's four proposal sprints here — those live on the
-project board and in `docs/sprint-reviews/`. This section answers "how does
-the system actually get built next semester?"〉
+Each milestone is planned as a demonstration for the sponsor at the end of a sprint. M1, on February 5, is a working foundation: Snowflake and cloud storage are set up, the continuous integration and deployment (CI/CD) pipeline deploys the application, the pages share one layout, and the extraction tools are chosen. M2, on March 5, is the upload-to-extraction demonstration: digital and scanned documents are uploaded, stored and extracted into candidate records. M3, on March 19, adds review: a reviewer corrects and approves an extracted record. M4, on April 9, completes Goals 1 and 2: failed or unsupported documents appear in the processing queue, users sign in, and an approved record is stored in Snowflake, traced back to its original PDF and shown in its detail view. M5, on April 23, is planned to complete the application's features with search, comparison and visualization. M6, on May 7, is sponsor acceptance, after integration testing, the security and performance review and the fixes that follow. M7, by May 14, the last day of classes, is the final demonstration and the handoff of the code, documentation and deployment steps to Edwards Lifesciences; if the course schedules the final presentation during examination week, the demonstration moves there.
+
+The order follows the dependencies between the goals. Nothing can be stored or tested against real conditions until the sponsor has granted access and Snowflake, cloud storage and the deployment pipeline exist, so these come first. The extraction tools are evaluated in the first sprint because the extraction work in the next two sprints depends on them. Candidate records are stored before validation is built, because the review screen reviews those records, and validation is finished before search and analysis, because only approved records may be searched, compared or visualized. Sign-in, user roles and access rules are built in the fourth sprint, before the detail, search and comparison pages that show sponsor data to users. Integration and automated end-to-end testing run through the last two sprints, in addition to the tests that each feature includes, and documentation and the final demonstration close the semester.
+
+Each objective in §2 already has an owner on the project board who remains responsible for it, and most rows go to that owner or to the member who built the matching part of the prototype. Where the table differs, the change spreads the work evenly: one member owns four of the extraction objectives, so the processing handoff and the checks for unsupported documents go to the member who builds the shared front end, and the scanned-document work and the processing queue go to other members. Secure retrieval of the stored PDFs also goes to the front-end member, because the review and detail pages display those PDFs, and the detail view is built by the member who built it in the prototype. The team will confirm or change these assignments at the first CPSC 491 planning meeting.
+
+The plan rests on several assumptions, each of which is also a risk. It assumes that the sponsor can meet every two weeks to review milestones and answer questions; if not, questions will be batched and sent by email, and decisions will be recorded on the issue they affect. It assumes that the team will receive representative CoCs and test reports, including scanned ones, that it may use under its confidentiality agreement with the sponsor. Until they arrive, the team will keep using synthetic documents, and accuracy measured on them will be reported as unconfirmed. It assumes access to Snowflake and AWS by the end of the first sprint. If access is delayed, the team will keep building against the prototype's local substitutes, an SQLite database in place of Snowflake and a local folder in place of S3, and switch once access is granted; that delay would move M1 and every milestone after it. Edwards single sign-on may not be available to students, in which case sign-in will be built against a test identity provider and connected to Edwards' system during handoff. Finally, the extraction tools have not been chosen. If representative documents have not arrived by February 5, the first choice will be made on synthetic documents and checked again on sponsor documents in the fifth sprint, and if no tool reaches acceptable accuracy on scanned documents, more extracted values will be flagged for manual review instead of delaying the rest of the plan.
 
 [[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)
 
@@ -575,7 +876,9 @@ not an AI tool assisted with it.
     <https://ansys.synopsys.com/products/materials/granta-mi>. [Accessed: Oct. 3, 2026].<br><br>
 [4] Google Cloud "Form Parser" Document AI Documentation.
   <https://docs.cloud.google.com/document-ai/docs/processors-list?hl=en#processor_form-parser>. [Accessed: Oct. 3, 2026].<br><br>
-[5] Snowflake, "Overview of constraints," Snowflake Documentation.
+[5] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
+  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
+[6] Snowflake, "Overview of constraints," Snowflake Documentation.
     <https://docs.snowflake.com/en/sql-reference/constraints-overview>. [Accessed: Nov. 27, 2026].<br><br>
 
   [[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)

@@ -335,5 +335,9 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
         store().fail_next_write = True
         return {"message": "The next write will fail and roll back"}
 
+    @app.get("/index.html", include_in_schema=False)
+    def upload_shell() -> FileResponse:
+        return FileResponse(PROTOTYPE_DIR / "index.html")
+
     app.mount("/ui-tabs", StaticFiles(directory=PROTOTYPE_DIR / "ui-tabs", html=True), name="ui-tabs")
     return app
