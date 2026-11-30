@@ -2,7 +2,7 @@
 (() => {
   const base = new URL('../', document.currentScript.src);
   const pages = [
-    ['upload', 'Upload', '../index.html'],
+    ['upload', 'Upload', 'upload.html'],
     ['queue', 'Review Queue', 'review-queue.html'],
     ['validation', 'Validate', 'validation.html'],
     ['materials', 'Materials', 'search-view.html'],

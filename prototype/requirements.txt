@@ -4,3 +4,7 @@ fastapi==0.165.0
 uvicorn==0.54.0
 # Needed by FastAPI's TestClient in the tests.
 httpx2==2.16.2
+
+# Page 1 multipart intake and structural PDF validation (#86).
+python-multipart==0.0.34
+pypdf==7.2.0

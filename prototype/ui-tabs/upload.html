@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload documents | Materials Database</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/theme.css">
+<link rel="stylesheet" href="upload.css">
+<script src="shared/navigation.js" defer></script>
+<script src="upload.js" defer></script>
+</head>
+<body>
+<header><img src="../logo.jpeg" alt=""><div class="brand">Materials Database</div><span class="header-meta" id="current-user">Demo Uploader · no live sign-in</span></header>
+<main>
+<nav data-app-navigation="upload"></nav>
+<p class="eyebrow">Page 1 · Document intake</p>
+<h1>Upload material documents</h1>
+<p class="intro">Add PDF certificates and test reports, then send them for processing.</p>
+<p class="notice"><strong>Synthetic-data demo.</strong> PDFs are stored locally and jobs enter a local demo queue. AWS, Snowflake, OCR and company sign-in are not connected.</p>
+<p id="connection" role="status">Connecting to the upload service…</p>
+<section class="panel" aria-labelledby="choose-title">
+<div class="section-heading"><h2 id="choose-title">1. Choose your documents</h2><a href="/uploads/sample.pdf" id="sample">Download a synthetic sample PDF</a></div>
+<div id="drop-zone" class="drop-zone">
+<label class="file-label" for="files">Choose PDFs or drop them here</label>
+<input id="files" type="file" multiple accept=".pdf,application/pdf" aria-describedby="file-help">
+<p id="file-help">Up to 10 PDFs per batch · 10 MiB per file · no password-protected files</p>
+</div>
+</section>
+<section class="panel" aria-labelledby="details-title">
+<div class="section-heading"><h2 id="details-title">2. Review file details</h2><button id="clear" class="secondary" type="button">Clear selection</button></div>
+<p>Choose a document type for each file. Vendor is optional and can be checked during review. Clearing the selection does not delete stored uploads.</p>
+<div class="table-scroll"><table><caption id="selection-count">No files selected</caption><thead><tr><th scope="col">Document</th><th scope="col">Document type</th><th scope="col">Vendor (optional)</th><th scope="col">Status and references</th><th scope="col">Action</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+<p id="selection-feedback" role="status" aria-live="polite"></p>
+<div class="submit-bar">
+<label for="demo-outcome">Demo outcome<select id="demo-outcome"><option value="none">Successful storage and handoff</option><option value="storage">Simulate storage failure</option><option value="handoff">Simulate processing handoff failure</option></select></label>
+<div class="submit-actions"><button type="button" id="retry" class="secondary" hidden>Retry failed files</button><button type="button" id="submit" disabled>Upload and process</button></div>
+</div>
+<p id="batch-feedback" role="status" aria-live="polite"></p>
+<a id="queue-link" class="queue-link" href="review-queue.html" hidden>View uploaded documents in Review Queue →</a>
+</section>
+<p class="muted">A queued file is not an approved material record. Extraction and human validation are later steps.</p>
+</main><footer>Page 1 prototype · Feature #86 · Use synthetic PDFs only</footer>
+</body></html>

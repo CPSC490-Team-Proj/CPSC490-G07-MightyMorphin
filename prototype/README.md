@@ -28,7 +28,7 @@ pip install -r requirements.txt
 uvicorn validation.app:create_app --factory
 ```
 
-Then open http://127.0.0.1:8000/ and stop the server with Ctrl+C. Keep the
+Then open http://127.0.0.1:8000/ui-tabs/validation.html and stop the server with Ctrl+C. Keep the
 virtual environment **outside the repository** (as above): the harness's secret
 scan (G5) reads every file in the repo folder, including a `.venv` inside it, and
 reports false alarms in the installed packages. The demo
@@ -106,8 +106,7 @@ PDF replacement with request locking, validation and success/error feedback.
 Pending and Flagged open an in-page page-3 handoff carrying the document ID and
 context. The page-3 workflow is not implemented here, and the handoff does not
 approve data. The service-error toggle, loading state, empty queue, no-match
-state and processing details are all local demonstrations. No API, database,
-authentication or file storage is connected.
+state and processing details are all local demonstrations. The original illustrative queue has no API, database, authentication or file storage connected; the Uploaded documents section separately reads Page 1 intake from the backend.
 
 Node.js 18+ runs the dependency-free behavioral checks with
 `node --test prototype/ui-tabs/review-queue.test.js`. The existing Python login
@@ -134,7 +133,7 @@ pip install -r requirements.txt
 uvicorn validation.app:create_app --factory
 ```
 
-Open http://127.0.0.1:8000/ (it redirects to `/ui-tabs/validation.html`). The
+Open http://127.0.0.1:8000/ui-tabs/validation.html. The root URL now opens Upload. The
 interactive API documentation is at http://127.0.0.1:8000/docs. The demo
 data is rebuilt from fixtures on every start and by **Reset demo data**.
 Settings are in `.env.example` (one optional setting, no secrets). The app
@@ -228,10 +227,80 @@ page key). A material-detail view should mark Materials active. PR #193's detail
 page is not on main yet and will need these hooks when integrated.
 
 From the repository root, use `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype`.
-Open `/index.html` (Upload shell), `/ui-tabs/review-queue.html` (queue),
+Open `/index.html` (redirects to Upload), `/ui-tabs/review-queue.html` (queue),
 `/ui-tabs/search-view.html` (Materials), or `/ui-tabs/analysis.html` (Analysis)
-at `http://127.0.0.1:8000`. Upload is still a shell; #86 implements it next.
+at `http://127.0.0.1:8000`. The static server previews Upload, but submissions require the FastAPI server described below.
 Validate requires the FastAPI server and dependencies described above, not just
 the static server. Stop the static server, start FastAPI from `prototype/`, and
 open `/ui-tabs/validation.html`; its navigation also serves the other screens.
 These links connect screens, not their independent fixture datasets.
+
+
+## Page 1 document upload prototype (#86)
+
+Use Python 3.12+ and the existing FastAPI application, not `http.server`, for uploads.
+From the repository root:
+
+```bash
+python3 -m venv ~/.venvs/materials-db
+source ~/.venvs/materials-db/bin/activate
+python3 -m pip install -r prototype/requirements.txt pytest
+cd prototype
+python3 -m uvicorn validation.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/` or `/ui-tabs/upload.html`. The existing
+`/index.html` bookmark redirects to Upload. Use Validate in the shared navigation
+for Page 3. Install the new multipart/PDF dependencies even if the validation
+prototype was set up previously. Keep the virtual environment outside the repository.
+
+### Demonstrate success and failure
+
+1. Download the synthetic sample PDF from Upload. Select it once or select
+   several synthetic PDFs (up to 10 files per browser batch, 10 MiB each).
+2. Set CoC or Material test report for each file; optionally enter its vendor.
+   Submit with the successful demo outcome. Each successful row shows its
+   document ID and processing job ID.
+3. Open Review Queue. Its new Uploaded documents section reads the stored
+   upload/job references from the backend; the older illustrative queue below
+   remains a separate fixture demonstration. Uploaded documents are Processing
+   with a Queued job, not extracted candidates or approved materials.
+4. Add a new PDF and choose Simulate storage failure or Simulate processing
+   handoff failure. No document/job is committed for that request. Choose the
+   successful outcome and Retry failed files; successful rows are not resubmitted.
+5. Try a text file, an empty PDF, a malformed PDF, an encrypted PDF or an
+   oversized file. Client-side checks give early feedback; the server independently
+   validates size, PDF structure, type, filename and metadata.
+
+Each file is one multipart request, so a batch can succeed partially and only its
+failed files need retrying. Retry keys prevent duplicate document/job creation when
+the response is lost; metadata/content changes with an already-used key return a
+conflict. Removing/reselecting a file is a new upload, not global checksum deduplication.
+
+### Storage and integration boundaries
+
+`validation/uploads.py` adds local document storage and a SQLite intake/job database
+under `VALIDATION_DATA_DIR/uploads/`. Uploaded PDFs are kept byte-for-byte with
+SHA-256 checksums and generated object keys; filenames never determine storage paths.
+The folder substitutes for S3, and SQLite holds the workflow metadata that belongs
+in Snowflake in production. Each accepted PDF has a registered local processing job;
+there is **no OCR worker, broker or real Snowflake/AWS integration**. No material
+record is created or approved. A fixed Demo Uploader substitutes for enterprise
+authentication; this is a loopback-only synthetic-data demonstration, not an
+authenticated production upload service.
+
+Uploads persist across server restarts and Page 3's Reset demo data, unlike the
+validation fixtures. The latter rebuilds its own database and `s3/` folder only.
+Storage and queue failures roll back metadata and clean up the attempted PDF in
+ordinary error paths; crash recovery, retention, malware scanning and production
+authorization remain integration work. The list endpoint shows the latest 100
+uploads. No upload/delete credentials or sponsor documents belong in the repository.
+
+Feature #86 follows the intake, storage, handoff and failure branches required by
+sequence task #85. That task's actual sequence source/export is not present on main;
+conformance with its eventual diagram and independent teammate review remain pending.
+
+From `prototype`, run `python3 -m pytest -q`. `tests/test_uploads.py` exercises
+valid and invalid PDFs, per-file batch outcomes, metadata, storage/queue rollback,
+retries, concurrent duplicate requests, persistence and the approved-data boundary.
+The existing validation, queue and analysis tests are retained.
