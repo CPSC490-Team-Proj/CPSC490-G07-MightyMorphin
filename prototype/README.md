@@ -212,6 +212,26 @@ The files follow the participants in the sequence diagram.
 - **Not secured:** writes must be JSON requests, which blocks plain cross-site
   form posts, but there is no login, CSRF token or rate limit. Run it on
   127.0.0.1 only.
-- The **Materials** and **Analysis** tabs open the existing page 4 and page 5
-  prototypes. Those pages have no link back to page 3; use the browser's Back
-  button. The Analysis page's "Upload shell" link does not work under this server.
+- The shared navigation opens Upload, Review Queue, Validate, Materials and
+  Analysis under the same server. Navigation is connected, but the independent
+  queue/materials/analysis fixture datasets are not connected to page 3 approvals.
+
+## Shared design and page navigation (#195)
+
+All current screens load `ui-tabs/shared/theme.css` for the burgundy palette,
+Arial typography, header, page layout and tab appearance. `shared/navigation.js`
+defines the same Upload, Review Queue, Validate, Materials and Analysis links
+and marks the current screen. Change these shared files for future design work;
+keep workflow-specific styles beside each page. New pages should load both shared
+files and include `<nav data-app-navigation="materials"></nav>` (use the relevant
+page key). A material-detail view should mark Materials active. PR #193's detail
+page is not on main yet and will need these hooks when integrated.
+
+From the repository root, use `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype`.
+Open `/index.html` (Upload shell), `/ui-tabs/review-queue.html` (queue),
+`/ui-tabs/search-view.html` (Materials), or `/ui-tabs/analysis.html` (Analysis)
+at `http://127.0.0.1:8000`. Upload is still a shell; #86 implements it next.
+Validate requires the FastAPI server and dependencies described above, not just
+the static server. Stop the static server, start FastAPI from `prototype/`, and
+open `/ui-tabs/validation.html`; its navigation also serves the other screens.
+These links connect screens, not their independent fixture datasets.
