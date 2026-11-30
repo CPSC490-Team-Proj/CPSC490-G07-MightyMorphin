@@ -244,9 +244,30 @@ Search, filtering, comparison, and historical analysis use approved material rec
 
 Key: Diamond = decision; oval = user entity; cylindar = database; rectangles = process
 
-![UI wireframes showing document upload, review, validation, material records and analysis](../docs/design/ui-wireframe.png)
+**04 Search and View Material Records**
+The Materials page allows an Employee to find, review, and prepare material records for comparison. It is the main location where users work with approved material information after documents have been uploaded, processed, validated, and added to the system.
 
-*Figure 5. UI Wireframes. Screen navigation and interaction notes are included in the overview.*
+At the top of the page, the user sees the Materials Database header, their signed-in name, and a Sign Out option. The navigation bar allows the user to move between the main areas of the application: Upload, Review Queue, Materials, and Analysis. The Materials tab is highlighted when the user is currently searching or reviewing material records.
+
+The page provides three search fields:
+- Material/Lot allows the user to search for a material identifier, material name, or lot number.
+- Vendor allows the user to locate records associated with a particular supplier.
+- Source Type allows the user to search by the type of supporting document, such as a Certificate of Conformance or material test report.
+The user enters one or more search criteria and selects Submit to display matching approved material records. The user can select Reset to clear the search fields and begin a new search. If no records match the selected criteria, the page should communicate clearly that no matching material records were found.
+
+Search results appear in a table. Each row represents one approved material record and displays the material and lot, vendor, source-document type, and an action for viewing the record. The user can select an individual record to view its available details, including material properties, units, specifications, processing information, source-document context, and available review history.
+
+Each result row also contains a selection box. The user can select one or more records for later comparison. A user may select records individually, select multiple records by clicking their rows, or use the select-all option to select every material currently displayed in the results table.
+
+The page displays the number of currently selected materials. This gives the user immediate confirmation that the intended records have been included in the comparison set. Selected rows are visually highlighted so that the user can easily distinguish them from unselected records.
+
+The Compare Selected action becomes available only after the user selects at least two material records. This prevents the user from attempting a comparison with only one record. Once the user starts a comparison, the application takes the selected records to the Analysis area, where the user can compare compatible material-property values, review specification compliance, examine historical trends, or view mechanical-property ranges.
+
+The results area supports scrolling so that the user can review a large list of records while keeping the table headings visible. This makes it easier to identify the material, vendor, source type, and available action for each record when working with historical material data.
+
+Overall, the Materials page gives Employees one place to search the approved material database, narrow results by relevant criteria, select records of interest, inspect individual records, and begin a comparison or analysis workflow.
+![](../docs/design/ui-wireframe/ui-wireframe-materials.png)
+[[task#171]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/171)
 
 The five user screens separate PDF upload, processing/review queue, validation,
 material search, and analysis. Existing PDFs are accepted without physical
