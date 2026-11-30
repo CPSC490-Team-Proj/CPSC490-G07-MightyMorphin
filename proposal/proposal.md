@@ -662,6 +662,265 @@ Goal 3 does not accept uploaded documents, perform OCR, extract data, validate c
 
 [[task:#59]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/59)
 
+### Feature Descriptions
+
+### Goal 1 — Snowflake Setup and Document Ingestion/Validation
+
+### Objective 1.1 — Configure Snowflake for material-data ingestion
+
+#### Feature 1.1.1 — Provision Snowflake development environment
+
+This Feature establishes the AWS-hosted Snowflake development environment used by the application. It creates the project database, schemas, warehouse, and secure connection configuration so later Features can process, store, search, and analyze material data. The environment must be reproducible for the team without committing passwords, keys, or other credentials to the repository.
+
+[[feature:#151]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/151)
+
+#### Feature 1.1.2 — Create Snowflake material-data schema
+
+This Feature defines the shared Snowflake table structure for approved materials, material-property values, units, source-document references, and ingestion events. It creates identifiers, table relationships, and constraints that keep approved records consistent and queryable. This Feature creates the structure for material data; it does not itself upload a PDF or insert approved business records.
+
+[[feature:#152]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/152)
+
+### Objective 1.2 — Accept and initiate processing for supported material documents
+
+#### Feature 1.2.1 — Implement supported-document upload
+
+This Feature provides the authorized application interface or API through which users submit CoCs and material test-report PDFs. It validates supported file types and configured size limits, rejects invalid submissions with actionable feedback, and confirms when a document has been accepted for processing. Acceptance means that the document may enter the workflow; it does not mean that its data has been extracted, reviewed, or approved.
+
+[[feature:#153]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/153)
+
+#### Feature 1.2.2 — Create document-processing handoff
+
+This Feature connects a valid upload to the document-processing workflow. It creates an intake reference that identifies the processing request and a checksum that identifies the exact file contents. The checksum supports duplicate detection and later integrity checks, while the handoff sends the document to extraction or OCR processing and returns a result that later workflow stages can track.
+
+[[feature:#154]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/154)
+
+### Objective 1.3 — Extract and normalize candidate material data
+
+#### Feature 1.3.1 — Extract data with Snowflake OCR
+
+This Feature processes scanned PDFs that do not contain a usable embedded text layer. It runs Snowflake OCR three times for each scanned document and retains the output and confidence result from every run. The resulting extracted text and confidence evidence are supplied to normalization, validation, and human review; they are not automatically treated as approved material data.
+
+[[feature:#155]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/155)
+
+#### Feature 1.3.2 — Normalize candidate material records
+
+This Feature converts raw extracted values into a consistent candidate-record format. It standardizes material names, vendor names, lot identifiers, dates, property labels, numeric formats, and supported units so records from different document layouts can be reviewed and compared consistently. When it converts or normalizes a value, it retains the original extracted value to preserve traceability to the source document.
+
+[[feature:#156]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/156)
+
+### Objective 1.4 — Handle unsupported documents and processing failures
+
+#### Feature 1.4.1 — Detect unsupported documents
+
+This Feature identifies documents that cannot safely continue through automated processing, including corrupt, encrypted, password-protected, unreadable, or unsupported-layout PDFs. Rather than allowing unreliable output, it stops processing and returns a meaningful failure reason. Users can then replace the document, request review, or wait for support for a new document layout.
+
+[[feature:#157]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/157)
+
+#### Feature 1.4.2 — Handle extraction and OCR failures
+
+This Feature handles technical failures after a document enters processing, such as OCR errors, text-extraction failures, timeouts, invalid responses, or parser errors. It records and returns a clear failure state, separating retryable failures from failures requiring manual intervention or a replacement document. This prevents incomplete extraction output from appearing to be valid candidate data.
+
+[[feature:#158]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/158)
+
+#### Feature 1.4.3 — Flag low-confidence OCR documents
+
+This Feature evaluates the confidence results produced by the three Snowflake OCR runs. If the document does not meet the agreed 90% confidence threshold after the third run, it is flagged for reviewer attention. The flag does not automatically reject the document, but it prevents the OCR result from being automatically trusted or published as approved material data.
+
+[[feature:#159]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/159)
+
+### Objective 1.5 — Validate and approve candidate material data
+
+#### Feature 1.5.1 — Implement candidate-data validation
+
+This Feature applies data-quality rules to normalized candidate records before a reviewer approves them. It detects missing fields, malformed values, incompatible units, implausible ranges, and low-confidence OCR results. Field-level errors and warnings allow the reviewer to see exactly which values require correction or verification instead of receiving only a document-level pass or fail result.
+
+[[feature:#160]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/160)
+
+#### Feature 1.5.2 — Implement candidate-record review
+
+This Feature provides the review interface or service used by authorized reviewers to inspect candidate data. It presents extracted and normalized values, validation warnings, OCR confidence information, and available source-document context together. Reviewers can correct values and resolve warnings before making a final decision, creating the human verification step required before data is published as approved.
+
+[[feature:#161]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/161)
+
+#### Feature 1.5.3 — Implement candidate approval decisions
+
+This Feature records the authorized reviewer’s approval or rejection decision for a candidate record. Approval permits the record to move to Goal 2 for publication in the approved-material dataset, while rejected, pending, invalid, or unresolved low-confidence records remain outside that dataset. It is the business-rule boundary between workflow data and trusted material data.
+
+[[feature:#162]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/162)
+
+[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)
+
+### Goal 2 — Material and Source-Document Storage
+
+### Objective 2.1 — Store original source documents and document metadata
+
+#### Feature 2.1.1 — Store original documents in AWS S3
+
+This Feature stores original accepted CoCs and material test-report PDFs in the approved AWS S3 bucket without modification. The stored PDF remains the evidence supporting any extracted or approved value later displayed by the application. Storage failures must be reported so the system does not claim that a source document exists when it was not successfully retained.
+
+[[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163)
+
+#### Feature 2.1.2 — Store source-document metadata
+
+This Feature stores the structured information that identifies and locates each original PDF. Metadata includes the document ID, checksum, filename, uploader, upload timestamp, document type, and S3 object key. The S3 object key links the Snowflake metadata record to the actual PDF in S3, supporting traceability, document retrieval, and duplicate detection without placing PDF bytes in Snowflake.
+
+[[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164)
+
+#### Feature 2.1.3 — Secure source-document retrieval
+
+This Feature lets authorized users retrieve a source-document reference or open the original PDF when source verification is needed. It applies authentication and role-based authorization so source documents are not exposed through public S3 links. Depending on implementation, retrieval may use an application endpoint or a time-limited secure S3 access link.
+
+[[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
+
+### Objective 2.2 — Store candidate records, workflow status, and review history
+
+#### Feature 2.2.1 — Persist workflow status
+
+This Feature retains the lifecycle state and history of each document in the shared Snowflake workflow data. It records statuses such as uploaded, processing, failed, pending review, approved, and rejected, along with attempts, retry counts, errors, timestamps, and responsible users or services. This information supports queue displays, troubleshooting, and auditability because users can see what happened to a document over time.
+
+[[feature:#166]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/166)
+
+#### Feature 2.2.2 — Persist candidate material records
+
+This Feature stores normalized candidate material data before it becomes approved material data. It retains material identifiers, vendor and lot details, properties, units, source type, document links, OCR confidence, and validation results. Candidate records remain logically separated from the approved-material dataset so unfinished, rejected, or uncertain data is excluded from normal search, comparison, and analysis.
+
+[[feature:#167]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/167)
+
+### Objective 2.3 — Store approved material data in Snowflake
+
+#### Feature 2.3.1 — Persist reviewer decisions
+
+This Feature stores reviewer corrections, approvals, rejections, reviewer identity, and decision timestamps. It links every decision to the related candidate record so the system can explain how extracted data became approved or why it was rejected. The retained history provides an audit trail and allows authorized users to determine whether a value was changed during review.
+
+[[feature:#212]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/212)
+
+#### Feature 2.3.2 — Prepare approved records for Snowflake
+
+This Feature maps approved candidate data into the structure required by the approved-material Snowflake tables. It transforms the approved material identity, vendor, lot, properties, units, and source-document reference into the appropriate rows and relationships. The original PDF remains in S3; this Feature maps only the S3 reference and relevant document metadata into Snowflake.
+
+[[feature:#213]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/213)
+
+#### Feature 2.3.3 — Insert approved records into Snowflake
+
+This Feature writes approved material records and related property values into the approved Snowflake dataset. It uses the mapped output from Feature 2.3.2, inserts material identity, property values, units, and source-document references, then returns the resulting Snowflake record ID. That ID is retained with the related workflow and source-document records so the system can prove which approved record resulted from a specific reviewed candidate.
+
+[[feature:#216]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/216)
+
+#### Feature 2.3.4 — Enforce approved-data storage
+
+This Feature is the final policy gate before a record enters the approved-material dataset. It prevents pending, invalid, rejected, incomplete, and unresolved low-confidence records from being published as approved data. When a record does not satisfy approval rules, the feature returns a clear reason rather than allowing unreliable workflow data into search and analysis.
+
+[[feature:#218]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/218)
+
+### Objective 2.4 — Maintain storage reliability and source-to-record traceability
+
+#### Feature 2.4.1 — Record Snowflake ingestion events
+
+This Feature records every attempt to publish an approved record to the Snowflake approved-material dataset. It retains attempt time, result status, errors when applicable, and the Snowflake record ID after success. Each event links back to the source document and candidate record, providing evidence that a reviewed record was or was not successfully published.
+
+[[feature:#219]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/219)
+
+#### Feature 2.4.2 — Prevent duplicate Snowflake storage
+
+This Feature prevents repeated publication of the same approved document revision. It uses a key based on the document checksum and record revision to recognize repeated requests caused by retries, network uncertainty, or accidental duplicate user actions. Instead of inserting a duplicate, the system identifies or returns the existing approved record, protecting later search and analysis from duplicate values.
+
+[[feature:#220]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/220)
+
+#### Feature 2.4.3 — Provide source-to-record traceability
+
+This Feature supports authorized tracing from an approved material record back to its evidence. Users can follow the relationships from an approved Snowflake record to the candidate record, reviewer decision, ingestion event, document metadata, and original S3 PDF. This makes it possible to verify a displayed property value against its source document and investigate questions about its review history.
+
+[[feature:#221]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/221)
+
+[[task:#215]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/215)
+
+### Goal 3 — Material Search, Viewing, and Analysis
+
+### Objective 3.1 — Authenticate and authorize application users
+
+#### Feature 3.1.1 — Implement internal application authentication
+
+This Feature requires users to authenticate before protected material-data functions are available. It manages login, sessions, expired sessions, and safe handling of invalid authentication states. Authentication establishes who a user is and is required before the application can safely display protected records, source-document references, or analysis functions.
+
+[[feature:#222]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/222)
+
+#### Feature 3.1.2 — Implement role-based authorization
+
+This Feature determines what an authenticated user is permitted to view or change. A viewer may search approved records, while a reviewer or administrator may receive additional access to source documents, review history, or protected actions. The Feature enforces these role boundaries and provides understandable feedback when a user attempts an action outside their permissions.
+
+[[feature:#223]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/223)
+
+### Objective 3.2 — Search and filter approved material records
+
+#### Feature 3.2.1 — Implement material-record search
+
+This Feature queries the approved Snowflake material dataset using supported criteria such as material name or identifier, vendor, lot, and source type. It excludes candidate, pending, rejected, invalid, and failed workflow records so users see only trusted approved data. Search is the main way users locate historical material information without manually reading individual PDFs.
+
+[[feature:#225]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/225)
+
+#### Feature 3.2.2 — Implement material-record filters
+
+This Feature narrows approved search results using supported criteria such as material property, vendor, document type, and date. Users can combine filters to identify a relevant subset of records instead of inspecting a large result set. Filter behavior must preserve the approved-record boundary and never cause candidate or rejected records to appear in results.
+
+[[feature:#226]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/226)
+
+#### Feature 3.2.3 — Handle search feedback
+
+This Feature communicates the state and outcome of a search. It shows loading feedback while data is being retrieved, a no-results message when no approved records match, and safe error feedback when retrieval fails. The distinction between no results and a system failure helps users decide whether to change search criteria or retry later.
+
+[[feature:#227]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/227)
+
+### Objective 3.3 — View approved material-record details and source context
+
+#### Feature 3.3.1 — Build material-detail view
+
+This Feature displays the complete approved material record selected by a user. It shows material identity, vendor, lot, source type, approved property values, and units in one coherent view. Numeric values must preserve stored Snowflake precision, since unintended rounding or missing units could cause engineering misinterpretation.
+
+[[feature:#228]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/228)
+
+#### Feature 3.3.2 — Display source and review context
+
+This Feature adds provenance information to the material-detail view. Authorized users can see the source-document reference and available review or ingestion history for the selected approved record. It helps users understand where the record came from and how it reached approved status while enforcing role restrictions on sensitive document or review information.
+
+[[feature:#229]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/229)
+
+### Objective 3.4 — Compare approved material records
+
+#### Feature 3.4.1 — Implement comparison record selection
+
+This Feature lets users choose multiple eligible approved records for comparison. It supports adding and removing records from a selection while preventing pending, invalid, rejected, and failed records from being included. The selected set becomes the trusted input for comparison tables and visual analysis.
+
+[[feature:#230]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/230)
+
+#### Feature 3.4.2 — Build side-by-side comparison view
+
+This Feature displays corresponding property values from selected approved records in a common comparison table. It shows values and units side by side so users can compare materials, vendors, lots, or other differences. Missing values and incompatible units are clearly identified rather than being presented as directly comparable data.
+
+[[feature:#231]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/231)
+
+### Objective 3.5 — Visualize compatible material-property data
+
+#### Feature 3.5.1 — Create trend visualizations
+
+This Feature creates supported trend charts for compatible approved property values. Users select a material property, and the system displays how values vary across the selected records, such as across lots, vendors, or dates when applicable. Charts must clearly label the property and units and must not imply causal relationships or specification compliance without approved supporting rules.
+
+[[feature:#232]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/232)
+
+#### Feature 3.5.2 — Create range visualizations
+
+This Feature creates range-oriented visualizations for compatible approved material-property values. It can show the minimum, maximum, spread, or distribution of selected values, helping users see variation that may be difficult to identify in a table. The visualization uses compatible units only and handles missing values explicitly.
+
+[[feature:#233]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/233)
+
+#### Feature 3.5.3 — Validate visualization inputs and feedback
+
+This Feature verifies that selected values can safely be shown in a chart. It detects incompatible units, missing values, invalid data, insufficient records, and unsupported property combinations. When a chart should not be generated, the Feature explains why instead of displaying a misleading visualization, preserving the reliability of analysis results.
+
+[[feature:#234]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/234)
+
+[[task:#217]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/217)
+
+
 ### Specification and design documents
 | Document | Kind | Covers | Issues |
 |----------|------|--------|--------|
@@ -810,6 +1069,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)|Task|Replace the Goal 1 planned-activities rows with paragraphs|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#200]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/200)|Task|Link tasks#195 and task#197-#199 in proposal §4|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#203]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/203)|Task|Task: Update `proposal/to-word.lua` to the November 18 version|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
+|[[task:#224]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/224)|Task|Task: Review proposal DOCX formatting after planned-activities updates|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
 
 ### Prototype page 5 — Analysis results
 
@@ -870,6 +1130,9 @@ Processing details show the current step and progress and let the user simulate 
 [[task:#208]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/208)
 
 [[task:#210]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/210)
+
+[[task:#214]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/214)
+
 
 ## 5. Project Outcomes
 
