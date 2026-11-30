@@ -198,10 +198,92 @@ The development of the Edwards Lifescience Materials Database requires various s
 Python was chosen as the primary programming language because it is widely known by the entire group and is easily reveiwable. Database Management System is now officially run on Snowflake. This decision was made with reasoning that Edwards already uses and support Snowflake. Alternatives (ProstgreSQL) was rejected due to the substantial benefits that come from using Snowflake. AWS was chosen for hosting because it is a software that is recognized by Edwards. Authentication utilizes Edwards Microsoft SSO because the software can be used by any authrozied employee. Additionally this can help with logging viewership and changes made by each account. File Storage (PDFs) is now officially utilizes AWS to store the original documents. There were no alternatives, it has just been confirmed by sponsor. The Development environment utilized is Visual Studio Code. Version Control is maintained by Git and Github.
 **Undecided Technology/Resource(s)**
 Technology for extraction tool will be decided after snowflake trial. Alternatives for extraction tool include Snowflake, Textract, and Tesseract. Frontend area tool has not been decided as of November 16, 2026. Options for frontend include React and Vue.
+<h3>Use Case Diagram</h3>
+The Material Data Management System is an internal web application designed to centralize material information currently contained in Certificates of Conformance (CoCs), material test reports, and other supported material documents. The system will reduce the manual effort required to locate, extract, verify, compare, and analyze material information by converting approved document data into structured material records.
 
+The system has two primary actor types: Employees and Managers. The Employee actor represents all regular system users, including employees from R&D, Manufacturing, Modeling, and other authorized Edwards Lifesciences groups. These users are intentionally treated as one actor because the proposed system does not restrict normal material-data functions based on departmental affiliation. Any authorized Employee may use the same document-processing, record-viewing, and analysis capabilities. The Manager actor represents users responsible for administrative oversight, including permission management, processing-job monitoring, and audit-log export.
+
+All Employees will access the application through Edwards’ approved internal authentication process. After authentication, Employees can import supported PDFs individually or in batches. These documents may include CoCs and material test reports containing material identifiers, vendor information, lot information, mechanical-property values, units, and processing details. The system will validate uploaded files, create an intake reference, and begin automated processing.
+
+The system will support both digital PDFs with embedded text and scanned PDFs requiring optical character recognition (OCR). Digital documents will follow a text-extraction process, while scanned documents will follow an OCR process. Extracted information will be normalized into a common candidate-record format so that documents from different vendors and layouts can be represented consistently. The candidate record may include material identifiers, vendor and lot information, document type, material-property values, normalized units, source-document references, extraction-confidence information, and available processing details.
+
+Because automated extraction may produce incomplete or inaccurate results, the system will validate candidate records before treating them as approved material data. The system will identify missing values, malformed values, incompatible units, out-of-range values, unsupported files, unreadable documents, extraction failures, and low-confidence OCR results. Any authorized Employee may review the candidate record, correct extracted values when necessary, approve the record, or reject it. Only approved records will be imported into the approved material dataset. Records that remain pending, contain unresolved validation issues, or are rejected will not be treated as approved material information.
+
+The system will preserve traceability between approved material records and their original source documents. For each processed document, the system will retain relevant document metadata, processing status, extraction outcome, validation findings, review decisions, corrections, and ingestion results. This traceability will allow Employees to verify where a value originated and support later investigation of material records.
+
+Employees will be able to search the approved material dataset using supported fields such as material identifier, lot number, vendor, source-document type, date, and material-property criteria. They will also be able to filter results to identify records relevant to a specific engineering, manufacturing, or modeling task. When an Employee selects a material record, the system will display available material identity information, vendor and lot information, source-document references, property values, units, processing information, and applicable specifications.
+
+The system will also provide analysis capabilities to all Employees. Users will be able to select multiple approved records and compare compatible material-property values side by side. When material specifications are available, the system will compare measured values with the applicable specification limits and identify values that may be outside the approved range. Employees will also be able to view historical material trends and mechanical-property ranges for compatible data. These capabilities are intended to support historical investigation, supplier comparison, material selection, quality review, and data-driven engineering decisions.
+
+Employees will be able to export authorized search, record, comparison, and analysis results in supported formats such as PDF, DOC, and CSV. Export actions will be recorded as part of the system’s audit history.
+
+Managers will use the administrative functions of the system. They will manage user permissions by determining whether a user is authorized as an Employee or has Manager-level administrative access. The system does not distinguish between R&D, Manufacturing, and Modeling permissions for normal material-data functions; all authorized Employees have the same operational access. Managers will also monitor document-processing jobs to identify queued, completed, failed, unsupported, low-confidence, pending-review, or retry-required documents. Finally, Managers will be able to export audit logs containing significant system activity, including uploads, validations, corrections, approvals, exports, and administrative changes.
+
+This use-case model ensures that the system provides broad and consistent access to material-management functions for authorized Employees while maintaining separate administrative controls for user access, operational oversight, and audit-log management.
+
+<h4>Document Processing</h4>
+
+**UC1 — Import PDF Documents**<br>
+An Employee uploads an individual supported PDF, such as a Certificate of Conformance (CoC) or material test report. The system verifies that the file is usable and supported, creates an intake reference, records the uploader and upload time, and begins the processing workflow. If the PDF is corrupt, encrypted, unreadable, or unsupported, the system provides an actionable error rather than treating the upload as successful.
+
+**UC2 — Batch Process Documents**<br>
+An Employee submits multiple supported PDFs for processing as one batch. This use case supports the import of historical document collections or large groups of newly received material documents. The system creates a processing job and tracks the status of the batch and its individual documents. A document may fail independently without incorrectly marking every document in the batch as failed.
+
+**UC3 — Extract Material Data**<br>
+The system extracts relevant information from a supported document after upload. This includes material identifiers, vendor information, lot numbers, document type, mechanical-property values, units, and available processing information. Digital PDFs with embedded text follow a text-extraction process, while scanned PDFs use OCR. The extracted information is normalized into a candidate material record, but it is not considered approved material data until it has been reviewed.
+
+**UC4 — Validate Extracted Data**<br>
+An Employee reviews a candidate material record produced through extraction. The employee can inspect extracted values, units, confidence information, validation flags, and source-document context. The employee may correct inaccurate values, resolve unit issues, approve the record, or reject it. The system flags missing, malformed, incompatible, implausible, or low-confidence values for attention. Validation ensures that unverified extraction output is not used as approved engineering data.
+
+**UC5 — Import Material Records**<br>
+After a candidate record is approved, an Employee imports the approved material information into the structured material-data store. The system stores approved material identity, vendor, lot, property values, normalized units, source-document reference, and approval context. The system prevents pending, invalid, rejected, or unresolved records from being imported as approved material data. It also records the ingestion outcome and prevents duplicate approved record revisions from being inserted.
+
+<h4>Material Information Records</h4>
+
+**UC6 — Search Material Records**<br>
+An Employee searches the approved material dataset using supported criteria, such as material identifier, lot number, vendor, or source-document type. The system returns matching approved material records. If no approved record matches the search, the system clearly displays a no-results message. Search results do not include unreviewed or unapproved candidate records.
+
+**UC7 — Filter Material Records**<br>
+An Employee narrows a material-record result set using supported filters. Filters may include material-property criteria, vendor, source-document type, and date. When several filters are applied, the system displays only approved records that meet all selected criteria. This allows Employees to focus on the material records relevant to a specific investigation, supplier, lot, time period, or engineering question.
+
+**UC8 — View Material Specifications**<br>
+An Employee views the approved specification limits associated with a material and property type. A specification may include a minimum value, maximum value, or both, along with a specification reference. This use case provides the limits needed to determine whether a material-property value is compliant. It depends on approved specification information being available from Edwards.
+
+**UC9 — View Material Properties**<br>
+An Employee opens an approved material record to view its property values and associated units. The system displays material identity, vendor, lot information, source type, property values, and available source-document and review context. Units and numeric precision are shown clearly because engineering decisions require accurate interpretation of each value.
+
+**UC10 — View Material Processing Information**<br>
+An Employee views the available material-processing information associated with an approved record. This information may include ordered processing steps, treatments, or other process details present in the original source document. It supports investigation into relationships between processing history and material behavior or properties.
+
+<h4>Material Analysis</h4>
+
+**UC11 — Compare Data to Specifications**<br>
+An Employee compares an approved material-property value with the applicable specification limit for the material and property type. The system displays the measured value, unit, relevant lower or upper limit, specification reference, and comparison result. The system should not perform a compliance comparison when no matching specification exists or when units cannot be compared reliably.
+
+**UC12 — View Historical Material Trends**<br>
+An Employee views compatible material-property values over time. The system organizes approved property values using available historical information, such as the source-document issue date. This use case helps Employees identify changes in material behavior, supplier variation, lot-to-lot variation, or possible long-term trends.
+
+**UC13 — Identify Out-of-Spec Materials**<br>
+An Employee identifies approved material records that contain property values outside applicable specification limits. The system determines this by comparing approved values with the minimum and maximum limits for the relevant material and property type. This result is intended to support investigation and quality review; it does not replace engineering judgment.
+
+**UC14 — View Mechanical Property Ranges**<br>
+An Employee views the observed range of compatible values for a selected mechanical property. The system calculates and displays the minimum and maximum approved values for the selected dataset. This helps Employees understand historical variation and select appropriate data for engineering analysis or modeling. Values with incompatible units or unmatched property types are excluded from the range calculation.
+
+**UC17 — Export Results**<br>
+An Employee exports authorized material information in PDF, DOC, or CSV format. Exportable information may include search results, selected records, material-property values, comparisons, trends, or ranges. The system applies the same access rules used in the application and records the export as an audit event.
+
+<h4>System Administration</h4>
+
+**UC15 — Manage User Permissions**<br>
+A Manager manages user access to the Material Data Management System. This includes authorizing or deactivating users and assigning Manager-level administrative access when appropriate. Normal Employees are not divided into R&D, Modeling, or Manufacturing permission groups; all authorized Employees have the same operational use cases.
+
+**UC16 — Monitor Processing Jobs**<br>
+A Manager monitors document-processing activity and job status. The system provides information about documents and batches that are queued, running, completed, failed, unsupported, low-confidence, pending validation, rejected, or awaiting retry. This allows the Manager to identify problems in the document-processing workflow and ensure that records requiring attention are not overlooked.
+
+**UC18 — Export Audit Logs**<br>
+A Manager exports the system audit log. The audit log records significant activity, including uploads, processing events, validation actions, corrections, approvals, record access where required, exports, and administrative changes. Audit-log export supports accountability, traceability, quality review, and investigation of system activity.
 ![Use Case Diagram](../docs/design/use-case.png)
-
-*Figure 1. Use Case Diagram.*
+<br>[[task:#36]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/39)<br>
 
 ![ER Diagram](../docs/design/er-diagram.png)
 
@@ -682,7 +764,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#138]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/138)|Task|Correct the stale §3 approach and the #52 link|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#139]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/139)|Task|Fix the #78 issue type in the proposal|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)|Task|Complete proposal §5 — Project Outcomes|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
-|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
+|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 4|
 |[[task:#148]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/148)|Task|Complete proposal §7 — AI Usage Disclosure|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)|Task|Complete proposal §8 — References|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#150]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/150)|Task|Sprint 3 Review|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
@@ -751,6 +833,14 @@ The prototype is covered by automated tests in `prototype/tests/test_validation.
 
 Several parts are deliberately mocked or left out, and the README lists them. Sign-in through Edwards single sign-on is replaced by one fixed demonstration reviewer, so there are no roles or permissions yet, and the Manager's audit-history endpoint has no access control. Snowflake is replaced by SQLite and AWS S3 by a local folder, and the PDF is served through the backend because the choice between streaming it and handing out a short-lived S3 link is still open. The backend accepts changes only as JSON requests, which blocks plain cross-site form posts, but it has no other protection yet. Extraction is mocked: the demonstration records and their confidence values stand in for the three OCR passes, and the records and PDFs are synthetic, so no Edwards data is used. Rejecting a record, re-extracting or replacing a document, highlighting where a value appears in the PDF, converting units, two reviewers editing the same draft, and opening a record from the page 2 queue (a demonstration record picker replaces it) are not built; most of these are on the "not designed yet" list for Figure 6.3. [[feature:#88]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/88) · [[task:#87]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/87) · [[feature:#162]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/162)
 
+The prototype also keeps every material record traceable to the document it came from. Each source document row stores the S3 object key of the saved PDF, its checksum and whether it is a certificate of conformance or a test report. When the extraction step stores its results, it always links the new record to an existing document. Rules inside the database keep that link from breaking: a record cannot be moved to a different document, replaced or deleted, a document's key, checksum and type cannot be edited, and a document that records still point to cannot be deleted. Replacing a PDF is therefore meant to add a new document rather than overwrite the old one, although replacement itself is not built yet. The backend returns a record's source on request, including whether the stored copy still matches its checksum, and includes the source with every approved record it returns for search and analysis; for a record still under review, page 3 shows the stored copy's key beneath the PDF preview. Tests check that the reference stays the same after rejected edits, corrections, a failed approval and the final approval, and that it is still present when the database file is reopened. As with the rest of the prototype, the database is SQLite standing in for Snowflake and the storage is a local folder standing in for S3. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164)
+
+Several choices in the traceability design were made over specific alternatives. In the prototype the link is protected inside the database rather than only by the backend's code, so that a script or a direct SQL correction that bypasses the backend still cannot break it; production would keep the same rule at the lowest layer Snowflake allows, as described below. A replaced PDF is planned as a new document row instead of an update to the old row, because overwriting the key or checksum would silently change the source of values that were already approved against the earlier file. Each S3 object key may belong to only one document, so two documents can never claim the same stored file. Finally, the checksum is checked again every time a record or its PDF is loaded, rather than trusted from the moment of upload, so a stored copy that has gone missing or been replaced is reported instead of being shown as if it were the original. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164)
+
+A short example shows how the link is used. In the design, when a certificate of conformance is processed, its PDF is saved to storage under a new key, and the database records that key, the file's checksum and the document type; in the prototype, the demonstration data performs this step. The extraction step then creates a pending or flagged record that points to that document. A reviewer may correct the material identifier, the lot and several property values, and finally approve the record; none of these steps changes which document the record points to. When the approved record is later returned for search, it carries the same key, checksum and document type, so the search page can request the record's source, which re-checks the stored copy against its checksum before the file is shown; the search prototype does not use this yet. If anyone tries to point the record at another document or edit the stored key, the database refuses the change. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
+
+Moving this design from the prototype to Snowflake will need more than a change of connection. On standard Snowflake tables, primary, unique and foreign keys can be declared but are not enforced; only NOT NULL and CHECK constraints are, while Snowflake's hybrid tables do enforce keys [6]. Snowflake also has no triggers that can reject a change. The uniqueness of keys and the rules that keep the link fixed would therefore have to be enforced elsewhere, unless hybrid tables are used for the key constraints: in the backend's write path, in the extraction service that creates records, and through database roles. Snowflake grants privileges per table rather than per column, so the roles used by the application and by import jobs would be given permission to insert and read source documents but not to update, delete or truncate them, and changes to material records would be allowed only through the backend's own role. The prototype's tests describe the required behavior and can be kept as checks against that production code. Several parts are not designed yet: how replacing a PDF is presented to the reviewer, whether the S3 bucket uses versioning or write-once retention to protect the stored files themselves, how long source documents are kept, and which users may open them; the last belongs to secure source-document retrieval. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
+
 ### Prototype page 2 — Processing and review queue
 
 [[feature:#93]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/93) implements the [processing and review queue prototype](../prototype/ui-tabs/review-queue.html) from the page 2 wireframe. The screen presents each illustrative document's filename, material ID, vendor, processing or review status, feedback, and context-appropriate action. Users can search by filename, material ID, vendor, or document ID and filter Processing, Failed, Unsupported, Pending, Flagged, or Approved. Loading, empty-queue, no-match, and service-error states are included. Approved records are not retained in the queue; selecting Approved returns an explanatory no-match state and directs users to Materials.
@@ -772,20 +862,49 @@ To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bi
 > Identifies tasks (project objectives) to be performed, milestones to be
 > met, and the estimated number of hours for each task.
 
-〈**This is the plan for CPSC 491 next semester — the implementation timeline,
-not this semester's proposal work.** Identify the tasks (your objectives from
-§2), the milestones, and the estimated hours for each, in the order they will
-be built. State the assumptions it rests on (sponsor availability, data
-access, hardware).〉
+This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [5]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
 
 | Task (objective) | Milestone | Owner | Est. hours | Sprint phase |
-|---|---|---|---|---|
-| 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 |
-| 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 | 〈…〉 |
+|-------------------------|---------|----------------|--------|-------------|
+| Confirm sponsor access, accounts and representative documents (Obj 1.1, 1.3) | M1 | Nguyen Nguyen | 10 | S1: Jan 25–Feb 5 |
+| Set up Snowflake account, roles and schema from Figure 2 (Obj 1.1) | M1 | Liam Wilson | 20 | S1 |
+| Set up the S3 bucket and the deployment pipeline (CI/CD) (Obj 2.1) | M1 | Christopher Pham | 20 | S1 |
+| Evaluate extraction tools on representative documents (Obj 1.3) | M1 | Bhavesh Malhi | 20 | S1 |
+| Backend service and Snowflake data-access layer (Obj 1.5, 2.3) | M1 | Fidelis Okorie | 20 | S1 |
+| Front-end framework, starting from the prototype's shared layout (Obj 3.2–3.5) | M1 | Nguyen Nguyen | 15 | S1 |
+| Document upload (Obj 1.2) | M2 | Christopher Pham | 10 | S2: Feb 8–Feb 19 |
+| Processing handoff and unsupported-document checks (Obj 1.2, 1.4) | M2 | Nguyen Nguyen | 15 | S2–S3 |
+| Candidate records, workflow status and review history (Obj 2.2) | M2 | Liam Wilson | 20 | S2 |
+| Source-document metadata (Obj 2.1) | M2 | Fidelis Okorie | 10 | S2 |
+| Digital PDF extraction and normalization (Obj 1.3) | M2 | Christopher Pham | 35 | S2–S3 |
+| OCR for scanned PDFs with confidence scoring (Obj 1.3) | M2 | Bhavesh Malhi | 35 | S2–S3 |
+| Storage reliability and backups (Obj 2.4) | M3 | Liam Wilson | 15 | S3: Feb 22–Mar 5 |
+| Secure retrieval and display of stored PDFs (Obj 2.1) | M3 | Nguyen Nguyen | 10 | S3 |
+| Validation and approval on Snowflake data (Obj 1.5) | M3 | Fidelis Okorie | 40 | S3–S4 |
+| Multiple layouts, CoCs and test reports (Obj 1.4) | M3 | Christopher Pham | 20 | S4: Mar 8–Mar 19 |
+| Processing queue, extraction failures and low-confidence flags (Obj 1.4) | M4 | Bhavesh Malhi | 40 | S4–S5 |
+| Sign-in with Edwards SSO, user roles and access rules (Obj 3.1) | M4 | Liam Wilson | 25 | S4 |
+| Approved records and source traceability (Obj 2.3, 2.4) | M4 | Fidelis Okorie | 15 | S5: Mar 22–Apr 9 |
+| Extraction accuracy check on sponsor documents (Obj 1.3) | M4 | Christopher Pham | 10 | S5 |
+| Material detail view with source context (Obj 3.3) | M4 | Fidelis Okorie | 10 | S5 |
+| Search and filter approved records (Obj 3.2) | M5 | Liam Wilson | 30 | S5–S6 |
+| Compare approved records (Obj 3.4) | M5 | Fidelis Okorie | 25 | S6: Apr 12–Apr 23 |
+| Visualize compatible property data (Obj 3.5) | M5 | Nguyen Nguyen | 35 | S5–S6 |
+| End-to-end integration and automated tests (all objectives) | M6 | Christopher Pham | 25 | S6–S7 |
+| Security, performance and accessibility review (all objectives) | M6 | Bhavesh Malhi | 25 | S6–S7 |
+| Sponsor acceptance testing and fixes (all objectives) | M6 | Nguyen Nguyen | 20 | S7: Apr 26–May 7 |
+| Documentation and deployment handoff (all objectives) | M7 | Liam Wilson | 10 | Final: May 10–May 14 |
+| Sprint planning, reviews and sponsor meetings (all objectives) | Every sprint | Nguyen Nguyen | 15 | S1–Final |
+| Final demonstration, one share per member (all objectives) | M7 | All members | 50 | Final |
+| **Total** | | | **650** | |
 
-〈Do **not** put this fall's four proposal sprints here — those live on the
-project board and in `docs/sprint-reviews/`. This section answers "how does
-the system actually get built next semester?"〉
+Each milestone is planned as a demonstration for the sponsor at the end of a sprint. M1, on February 5, is a working foundation: Snowflake and cloud storage are set up, the continuous integration and deployment (CI/CD) pipeline deploys the application, the pages share one layout, and the extraction tools are chosen. M2, on March 5, is the upload-to-extraction demonstration: digital and scanned documents are uploaded, stored and extracted into candidate records. M3, on March 19, adds review: a reviewer corrects and approves an extracted record. M4, on April 9, completes Goals 1 and 2: failed or unsupported documents appear in the processing queue, users sign in, and an approved record is stored in Snowflake, traced back to its original PDF and shown in its detail view. M5, on April 23, is planned to complete the application's features with search, comparison and visualization. M6, on May 7, is sponsor acceptance, after integration testing, the security and performance review and the fixes that follow. M7, by May 14, the last day of classes, is the final demonstration and the handoff of the code, documentation and deployment steps to Edwards Lifesciences; if the course schedules the final presentation during examination week, the demonstration moves there.
+
+The order follows the dependencies between the goals. Nothing can be stored or tested against real conditions until the sponsor has granted access and Snowflake, cloud storage and the deployment pipeline exist, so these come first. The extraction tools are evaluated in the first sprint because the extraction work in the next two sprints depends on them. Candidate records are stored before validation is built, because the review screen reviews those records, and validation is finished before search and analysis, because only approved records may be searched, compared or visualized. Sign-in, user roles and access rules are built in the fourth sprint, before the detail, search and comparison pages that show sponsor data to users. Integration and automated end-to-end testing run through the last two sprints, in addition to the tests that each feature includes, and documentation and the final demonstration close the semester.
+
+Each objective in §2 already has an owner on the project board who remains responsible for it, and most rows go to that owner or to the member who built the matching part of the prototype. Where the table differs, the change spreads the work evenly: one member owns four of the extraction objectives, so the processing handoff and the checks for unsupported documents go to the member who builds the shared front end, and the scanned-document work and the processing queue go to other members. Secure retrieval of the stored PDFs also goes to the front-end member, because the review and detail pages display those PDFs, and the detail view is built by the member who built it in the prototype. The team will confirm or change these assignments at the first CPSC 491 planning meeting.
+
+The plan rests on several assumptions, each of which is also a risk. It assumes that the sponsor can meet every two weeks to review milestones and answer questions; if not, questions will be batched and sent by email, and decisions will be recorded on the issue they affect. It assumes that the team will receive representative CoCs and test reports, including scanned ones, that it may use under its confidentiality agreement with the sponsor. Until they arrive, the team will keep using synthetic documents, and accuracy measured on them will be reported as unconfirmed. It assumes access to Snowflake and AWS by the end of the first sprint. If access is delayed, the team will keep building against the prototype's local substitutes, an SQLite database in place of Snowflake and a local folder in place of S3, and switch once access is granted; that delay would move M1 and every milestone after it. Edwards single sign-on may not be available to students, in which case sign-in will be built against a test identity provider and connected to Edwards' system during handoff. Finally, the extraction tools have not been chosen. If representative documents have not arrived by February 5, the first choice will be made on synthetic documents and checked again on sponsor documents in the fifth sprint, and if no tool reaches acceptable accuracy on scanned documents, more extracted values will be flagged for manual review instead of delaying the rest of the plan.
 
 [[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)
 
@@ -861,5 +980,9 @@ not an AI tool assisted with it.
     <https://ansys.synopsys.com/products/materials/granta-mi>. [Accessed: Oct. 3, 2026].<br><br>
 [4] Google Cloud "Form Parser" Document AI Documentation.
   <https://docs.cloud.google.com/document-ai/docs/processors-list?hl=en#processor_form-parser>. [Accessed: Oct. 3, 2026].<br><br>
+[5] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
+  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
+[6] Snowflake, "Overview of constraints," Snowflake Documentation.
+    <https://docs.snowflake.com/en/sql-reference/constraints-overview>. [Accessed: Nov. 27, 2026].<br><br>
 
   [[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)
