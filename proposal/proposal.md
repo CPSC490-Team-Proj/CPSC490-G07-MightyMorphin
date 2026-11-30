@@ -418,7 +418,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#138]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/138)|Task|Correct the stale §3 approach and the #52 link|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#139]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/139)|Task|Fix the #78 issue type in the proposal|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 3|
 |[[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)|Task|Complete proposal §5 — Project Outcomes|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
-|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
+|[[task:#147]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/147)|Task|Complete proposal §6 — Project Timeline|Standalone Documentation Task|[@Kameo101](https://github.com/Kameo101)|Sprint 4|
 |[[task:#148]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/148)|Task|Complete proposal §7 — AI Usage Disclosure|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)|Task|Complete proposal §8 — References|[[epic:#4]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/4)|[@](https://github.com/)|Sprint 4|
 |[[task:#150]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/150)|Task|Sprint 3 Review|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
@@ -451,6 +451,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#198]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/198)|Task|Write one environment paragraph per technology choice|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)|Task|Replace the Goal 1 planned-activities rows with paragraphs|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#200]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/200)|Task|Link tasks#195 and task#197-#199 in proposal §4|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
+|[[task:#203]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/203)|Task|Update `proposal/to-word.lua` to the November 18 version|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
 
 ### Prototype page 5 — Analysis results
 
