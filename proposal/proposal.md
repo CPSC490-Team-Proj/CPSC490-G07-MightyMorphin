@@ -748,6 +748,8 @@ This Feature records the authorized reviewer’s approval or rejection decision 
 
 [[feature:#162]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/162)
 
+[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)
+
 ## Goal 2 — Material and Source-Document Storage
 
 ### Objective 2.1 — Store original source documents and document metadata
@@ -829,6 +831,8 @@ This Feature prevents repeated publication of the same approved document revisio
 This Feature supports authorized tracing from an approved material record back to its evidence. Users can follow the relationships from an approved Snowflake record to the candidate record, reviewer decision, ingestion event, document metadata, and original S3 PDF. This makes it possible to verify a displayed property value against its source document and investigate questions about its review history.
 
 [[feature:#221]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/221)
+
+[[task:#215]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/215)
 
 ## Goal 3 — Material Search, Viewing, and Analysis
 
@@ -913,6 +917,8 @@ This Feature creates range-oriented visualizations for compatible approved mater
 This Feature verifies that selected values can safely be shown in a chart. It detects incompatible units, missing values, invalid data, insufficient records, and unsupported property combinations. When a chart should not be generated, the Feature explains why instead of displaying a misleading visualization, preserving the reliability of analysis results.
 
 [[feature:#234]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/234)
+
+[[task:#217]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/217)
 
 
 ### Specification and design documents
