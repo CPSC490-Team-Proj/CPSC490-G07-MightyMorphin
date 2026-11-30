@@ -339,6 +339,58 @@ class Store:
             result.append(item)
         return result
 
+    def material_detail(self, record_id: int) -> dict | None:
+        """One approved material record with its properties and source (#113).
+
+        Returns None unless the record is APPROVED, so pending and flagged
+        extraction values never reach the detail view. Lot, vendor and any
+        property without a value are optional; a property with no value is
+        left out of ``properties`` instead of being shown as zero.
+        """
+        rows = self._query(
+            """
+            SELECT r.record_id, m.material_code, m.name AS material_name,
+                   l.lot_number, vd.name AS vendor,
+                   r.extracted_at, r.approved_at, u.display_name AS approved_by,
+                   d.document_id, d.filename, d.doc_type, d.input_type,
+                   d.s3_object_key, d.checksum
+              FROM MATERIAL_RECORD r
+              JOIN MATERIAL m ON m.material_id = r.material_id
+              JOIN SOURCE_DOCUMENT d ON d.document_id = r.document_id
+              LEFT JOIN LOT l ON l.lot_id = r.lot_id
+              LEFT JOIN VENDOR vd ON vd.vendor_id = d.vendor_id
+              LEFT JOIN APP_USER u ON u.user_id = r.approved_by
+             WHERE r.record_id = ? AND r.review_status = 'APPROVED'
+            """,
+            (record_id,),
+        )
+        if not rows:
+            return None
+        row = dict(rows[0])
+        values = self._query(
+            """
+            SELECT t.name AS property_name, v.value, t.standard_unit AS unit
+              FROM PROPERTY_VALUE v
+              JOIN PROPERTY_TYPE t ON t.property_type_id = v.property_type_id
+              JOIN MATERIAL_RECORD r ON r.record_id = v.record_id
+             WHERE v.record_id = ? AND r.review_status = 'APPROVED'
+               AND v.value IS NOT NULL
+             ORDER BY v.value_id
+            """,
+            (record_id,),
+        )
+        return {
+            "record_id": row["record_id"],
+            "material_code": row["material_code"],
+            "material_name": row["material_name"],
+            "lot_number": row["lot_number"],
+            "vendor": row["vendor"],
+            "properties": [dict(v) for v in values],
+            "approval": {k: row[k] for k in ("approved_at", "approved_by", "extracted_at")},
+            "source": {k: row[k] for k in (
+                "document_id", "filename", "doc_type", "input_type", "s3_object_key", "checksum")},
+        }
+
     def user_name(self, user_id: int) -> str:
         rows = self._query("SELECT display_name FROM APP_USER WHERE user_id = ?", (user_id,))
         return rows[0]["display_name"]
