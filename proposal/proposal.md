@@ -204,6 +204,8 @@ Technology for extraction tool will be decided after snowflake trial. Alternativ
 
 <h3>Use Case Diagram</h3>
 
+*Figure 1 - Use Case Diagram.*
+
 ![Use Case Diagram](../docs/design/use-case.png)
 
 The Material Data Management System is an internal web application designed to centralize material information currently contained in Certificates of Conformance (CoCs), material test reports, and other supported material documents. The system will reduce the manual effort required to locate, extract, verify, compare, and analyze material information by converting approved document data into structured material records.
@@ -289,11 +291,11 @@ A Manager monitors document-processing activity and job status. The system provi
 
 **UC18 — Export Audit Logs**<br>
 A Manager exports the system audit log. The audit log records significant activity, including uploads, processing events, validation actions, corrections, approvals, record access where required, exports, and administrative changes. Audit-log export supports accountability, traceability, quality review, and investigation of system activity.
-<br>[[task:#36]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/39)<br>
+<br>[[task:#36]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/36) · [[task:#126]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/126)<br>
+
+*Figure 2 - ER Diagram.*
 
 ![ER Diagram](../docs/design/er-diagram.png)
-
-*Figure 2. ER Diagram.*
 
 Key: Two bars = exactly one; bar and circle = zero or one; circle and fork = zero or many.
 For the Full Column and keys view: `docs/design/er-diagram.md`.
@@ -314,27 +316,29 @@ Several features in Goal 3 do not need tables of their own because they are quer
 
 Several design choices in Figure 2 were made over specific alternatives. Property values are stored one row per value in `PROPERTY_VALUE` instead of one column per property on the record, because CoCs and test reports from different vendors list different properties, and a new property should not require changing the schema. Property names live in the shared `PROPERTY_TYPE` table instead of as free text on each value, because a value and a specification limit can only be compared if they name the same property in the same unit. The link to the source is stored once on each `MATERIAL_RECORD` instead of on every property value, which meets the traceability requirement without repeating the same reference many times. Out-of-spec status is calculated when it is needed instead of being stored as a flag, because a stored flag would become wrong whenever a specification limit changed. Unapproved records are stored in Snowflake with a status instead of being kept out of the database until approval; the earlier design left the review screen with nowhere to read pending values from. Original PDFs are copied to S3 instead of being stored inside Snowflake or referenced only in Edwards' own document system, because the team decided to save each document to S3 at the OCR step and to keep Snowflake for structured data only. Finally, every user action is logged instead of only corrections and approvals, so Edwards can trace each upload, view, change and export. [[task:#38]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/38) · [[task:#78]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/78) · [[task:#172]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/172)
 
-Some parts of the model are not decided yet. The column types in the diagram are generic SQL types, and the final Snowflake schema will be set when the tables are built. Standard Snowflake tables record primary and foreign keys but do not enforce them, so the application will have to check those links itself, and how it does that is still open. Which fields are optional or must be unique depends on real CoCs and test reports, which the team does not have yet. The retention policy, how long the S3 copy is kept, and the S3 lifecycle rules depend on the sponsor. [[feature:#152]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/152) · [[task:#107]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/107) · [[task:#110]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/110) · [[task:#172]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/172)
+Some parts of the model are not decided yet. The column types in the diagram are generic SQL types, and the final Snowflake schema will be set when the tables are built. Standard Snowflake tables record primary and foreign keys but do not enforce them, so the application will have to check those links itself, and how it does that is still open. Which fields are optional or must be unique depends on real CoCs and test reports, which the team does not have yet. The retention policy, how long the S3 copy is kept, and the S3 lifecycle rules depend on the sponsor. [[feature:#152]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/152) · [[task:#107]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/107) · [[task:#110]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/110) · [[task:#172]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/172) · [[task:#38]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/38)
+
+*Figure 3 - System Architecture Diagram.*
 
 ![System architecture showing the AWS application, Edwards Microsoft SSO, proposed S3 PDF-processing storage, extraction and validation services, review queue, Snowflake structured-data platform, analysis services, and Manager tools](../docs/design/system-architecture-diagram.png)
-
-*Figure 3. System Architecture Diagram.*
 
 Figure 3 shows how an authorized Edwards employee uses the web UI and how requests pass through the backend API to application services. Edwards Microsoft SSO supplies the sign-in and access decision. The API coordinates document intake, extraction, review, and data access; users do not connect directly to Snowflake. A Manager uses the same application to manage permissions, monitor job status, and inspect audit events when investigating a failure.
 
 Documents enter as digital or already-scanned PDFs; physical scanning is outside the application. The application stages a processing copy in AWS storage, with S3 proposed, and passes it to the extraction service. The extraction product has not been selected. Extracted values and workflow states, including validated, pending, and flagged results, are tracked in Snowflake. Validation checks each document three times and uses an approximately 90% confidence threshold; results below that threshold are flagged for review. An authorized reviewer can inspect and correct pending or flagged values. Only after approval do the values become approved material records in Snowflake. The original PDF is not stored in Snowflake; the record keeps a source reference to the AWS processing copy.
 
-Search, filtering, comparison, and historical analysis use approved material records from Snowflake through the application services. The team selected Snowflake for structured material-data ingestion, storage, and analysis over PostgreSQL on Amazon RDS, and chose AWS/S3 processing storage rather than treating Snowflake as a PDF file store. The exact extraction tool, S3 lifecycle and retention policy, confidence-scoring calibration, final Snowflake schema details, and detailed Manager permissions remain undecided; the diagram describes the agreed direction, not a fully deployed integration. [[task:#173]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/173) · [[task:#118]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/118) · [[task:#78]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/78)
+Search, filtering, comparison, and historical analysis use approved material records from Snowflake through the application services. The team selected Snowflake for structured material-data ingestion, storage, and analysis over PostgreSQL on Amazon RDS, and chose AWS/S3 processing storage rather than treating Snowflake as a PDF file store. The exact extraction tool, S3 lifecycle and retention policy, confidence-scoring calibration, final Snowflake schema details, and detailed Manager permissions remain undecided; the diagram describes the agreed direction, not a fully deployed integration. [[task:#173]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/173) · [[task:#118]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/118) · [[task:#78]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/78) · [[task:#39]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/39)
+
+*Figure 4 - Data Flow Diagram.*
 
 ![Data Flow Diagram](../docs/design/data-flow.png)
 
-*Figure 4. Data Flow Diagram.*
-
 Key: Diamond = decision; oval = user entity; cylinder = database; rectangles = process
 
-![Page 5 analysis sequence showing authorization, approved-record retrieval and result/error paths](../docs/design/sequence-analysis/analysis-sequence.png)
+Figure 4 traces a document from employee upload through extraction, validation and review, then follows approved data into search and analysis. The flow shows a confidence decision that sends records below the approximate 90% threshold to a correction and revalidation queue; passing records move through filtering to query and analysis results. Corrections, approvals, views and exports are recorded in the audit log for Manager review. The original-document system and the separate filtering step shown here remain design assumptions, as noted in the diagram source. [[task:#40]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/40) · [[task:#129]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/129) · [[task:#197]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/197)
 
-*Figure 6.5. Analysis Results Sequence Diagram. Selected material-record IDs pass from Materials to Analysis, which requests a property and view through the backend and receives either eligible results or an explanation of why analysis is unavailable.*
+*Figure 6.5 - Analysis Results Sequence Diagram.*
+
+![Page 5 analysis sequence showing authorization, approved-record retrieval and result/error paths](../docs/design/sequence-analysis/analysis-sequence.png)
 
 Figure 6.5 continues the record-selection interaction in Figure 6.4. An authorized user chooses records on the Materials screen and opens Analysis with their identifiers; the analysis screen requests the active property and the comparison, trend or range view. The request runs on entry and is repeated when the property or view changes, so the displayed result corresponds to the current controls. Passing identifiers rather than treating values supplied by the browser as authoritative allows the service to retrieve the permitted source values. The [editable sequence source](../docs/design/sequence-analysis/analysis-sequence.md) accompanies the exported figure. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94)
 
@@ -378,10 +382,15 @@ The Analysis screen keeps the selected materials, property values and units visi
 
 [[task:#41]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/41)
 
+*Figure 6.2 - Processing and Review Queue Sequence Diagram.*
+
+![Sequence diagram for requesting, filtering and refreshing the review queue, opening review, and retrying or replacing a failed document](../docs/design/sequence-review-queue/sequence-review-queue.png)
+
+Figure 6.2 shows an employee requesting and filtering the processing and review queue, refreshing its results, opening a pending or flagged record for review, and retrying or replacing a failed document. It distinguishes document-processing status from review status; the Approved filter returns no queue entries because approved records are accessed in Materials. The flow is conceptual, and the final storage choice, replacement behavior and API contracts remain open. [[task:#92]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/92) · [[task:#78]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/78)
+
+*Figure 6.3 - Validate Extracted Information Sequence Diagram.*
 
 ![Sequence diagram for page 3: loading a pending or flagged record with its source PDF, saving a correction draft, and approving the record, with validation, conflict and storage-failure paths](../docs/design/sequence-validation/sequence-validation.png)
-
-*Figure 6.3. Validate Extracted Information Sequence Diagram. The figure shows how a reviewer loads a pending or flagged record with its source PDF, saves corrections as a draft, and approves the record, including the paths taken when a check fails, a flag is still open, or a database write fails.*
 
 Figure 6.3 follows page 3 of the wireframe, the screen where a person checks the values the system extracted from a document before they become trusted material data. The reviewer reaches this screen by opening a record from the page 2 review queue, and the diagram assumes they are already signed in; the prototype replaces the Edwards single sign-on step with a fixed demo reviewer. Besides the reviewer, the diagram has five participants: the page 3 web interface, the FastAPI backend, the automatic checks, Snowflake and the AWS S3 copy of the original PDF. Snowflake holds the record itself, its property values, its review flags and the audit events. [[task:#87]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/87) · [[feature:#88]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/88)
 
@@ -405,9 +414,11 @@ The main design choices in Figure 6.3 were made over specific alternatives. The 
 
 Several parts of this flow are not designed yet. Authentication through Edwards single sign-on, and which roles are allowed to approve, are still open. Rejecting a record is required, since the approval feature asks that reviewers be able to approve or reject candidate records and the Goal 2 specification stores the rejection decision, and the data model already has a rejected status; the reject action, its control on the screen and who may use it are deferred. What happens after the wireframe's Re-extract / replace button is not designed here; the page 2 diagram covers retrying or replacing failed documents only. The request and response formats are proposed for the prototype and are not final, and the front-end framework is deferred. Whether the backend streams the PDF or gives the browser a short-lived S3 link is undecided, as is how two reviewers editing the same draft at the same time are handled, and how the three OCR passes are combined into a single confidence value. [[task:#87]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/87) · [[feature:#162]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/162) · [[task:#92]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/92)
 
+*Figure 6.4 - Search, View, and Record Selection Sequence Diagram.*
+
 ![Sequence Diagram - Search and View](../docs/design/sequence-search-view.png)
 
-*Figure 6.4. Search, View, and Record Selection Sequence Diagram. The figure shows how a user searches for records by entering filter criteria in the GUI. The request is sent through the Query Service and Database Driver to retrieve matching database records, which are returned and displayed in a results table. Users can select a record to view its details or select two records, enabling the Compare button and passing the selected records to the Compare tab.*
+Figure 6.4 shows an employee entering search criteria in the GUI and the request passing through the Query Service and Database Driver to retrieve matching records for the results table. Selecting one record opens its details; selecting two enables Compare and passes those records to the comparison view. [[task:#89]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/89)
 
 <h3>Goal 1: Snowflake Setup and Document Ingestion/Validation</h3>
 
@@ -857,6 +868,8 @@ The tests in `prototype/tests/test_material_detail.py` are named after the five 
 Processing details show the current step and progress and let the user simulate a successful transition to Pending or a failed extraction. Pending and Flagged entries open an in-page page 3 validation handoff with the document reference; it does not approve or persist candidate data, because the page 3 workflow is a separate prototype. Failed entries support retry and PDF replacement, including file-type checks, duplicate-request protection, and simulated success and service-failure feedback. All records and service behavior are local fixtures; Snowflake, backend APIs, authentication, durable storage, and source-document upload are not connected. Run it from the repository root with `python3 -m http.server 8000 --directory prototype` and open `http://localhost:8000/ui-tabs/review-queue.html`. The behavior checks are in `prototype/ui-tabs/review-queue.test.js` and run with Node.js 18+ using `node --test prototype/ui-tabs/review-queue.test.js`.
 
 [[task:#208]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/208)
+
+[[task:#210]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/210)
 
 ## 5. Project Outcomes
 
