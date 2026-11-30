@@ -192,7 +192,11 @@ The development of the Edwards Lifescience Materials Database requires various s
 Python was chosen as the primary programming language because it is widely known by the entire group and is easily reveiwable. Database Management System is now officially run on Snowflake. This decision was made with reasoning that Edwards already uses and support Snowflake. Alternatives (ProstgreSQL) was rejected due to the substantial benefits that come from using Snowflake. AWS was chosen for hosting because it is a software that is recognized by Edwards. Authentication utilizes Edwards Microsoft SSO because the software can be used by any authrozied employee. Additionally this can help with logging viewership and changes made by each account. File Storage (PDFs) is now officially utilizes AWS to store the original documents. There were no alternatives, it has just been confirmed by sponsor. The Development environment utilized is Visual Studio Code. Version Control is maintained by Git and Github.
 **Undecided Technology/Resource(s)**
 Technology for extraction tool will be decided after snowflake trial. Alternatives for extraction tool include Snowflake, Textract, and Tesseract. Frontend area tool has not been decided as of November 16, 2026. Options for frontend include React and Vue.
+
 <h3>Use Case Diagram</h3>
+
+![Use Case Diagram](../docs/design/use-case.png)
+
 The Material Data Management System is an internal web application designed to centralize material information currently contained in Certificates of Conformance (CoCs), material test reports, and other supported material documents. The system will reduce the manual effort required to locate, extract, verify, compare, and analyze material information by converting approved document data into structured material records.
 
 The system has two primary actor types: Employees and Managers. The Employee actor represents all regular system users, including employees from R&D, Manufacturing, Modeling, and other authorized Edwards Lifesciences groups. These users are intentionally treated as one actor because the proposed system does not restrict normal material-data functions based on departmental affiliation. Any authorized Employee may use the same document-processing, record-viewing, and analysis capabilities. The Manager actor represents users responsible for administrative oversight, including permission management, processing-job monitoring, and audit-log export.
@@ -276,7 +280,6 @@ A Manager monitors document-processing activity and job status. The system provi
 
 **UC18 — Export Audit Logs**<br>
 A Manager exports the system audit log. The audit log records significant activity, including uploads, processing events, validation actions, corrections, approvals, record access where required, exports, and administrative changes. Audit-log export supports accountability, traceability, quality review, and investigation of system activity.
-![Use Case Diagram](../docs/design/use-case.png)
 <br>[[task:#36]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/39)<br>
 
 ![ER Diagram](../docs/design/er-diagram.png)
