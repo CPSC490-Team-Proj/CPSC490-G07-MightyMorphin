@@ -662,7 +662,7 @@ Goal 3 does not accept uploaded documents, perform OCR, extract data, validate c
 
 [[task:#59]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/59)
 
-## Feature Descriptions
+### Feature Descriptions
 
 ### Goal 1 — Snowflake Setup and Document Ingestion/Validation
 
@@ -750,7 +750,7 @@ This Feature records the authorized reviewer’s approval or rejection decision 
 
 [[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)
 
-## Goal 2 — Material and Source-Document Storage
+### Goal 2 — Material and Source-Document Storage
 
 ### Objective 2.1 — Store original source documents and document metadata
 
@@ -834,7 +834,7 @@ This Feature supports authorized tracing from an approved material record back t
 
 [[task:#215]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/215)
 
-## Goal 3 — Material Search, Viewing, and Analysis
+### Goal 3 — Material Search, Viewing, and Analysis
 
 ### Objective 3.1 — Authenticate and authorize application users
 
@@ -1130,6 +1130,9 @@ Processing details show the current step and progress and let the user simulate 
 
 [[task:#210]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/210)
 
+[[task:#214]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/214)
+
+
 ## 5. Project Outcomes
 
 The completed Materials Database system will allow authorized Edwards Lifesciences employees to retrieve and analyze material information through an internal web application. Users will upload existing PDF Certificates of Conformance and material test reports, and the system will extract relevant material identifiers, property values, and units for validation and human review. Original PDFs will be retained in AWS S3, while Snowflake will store structured material data, processing status, and review information. Approved records will support search, filtering, side-by-side comparison, and compatible property trend and range visualizations. Source document references will allow users to trace material values back to the supporting reports. Expected deliverables include the application source code, deployment-ready components and configuration guidance, database schema artifacts, technical and user documentation, test results, and the final project report, maintained in the team's GitHub repository.
@@ -1139,8 +1142,6 @@ The CPSC 490 deliverable demonstrates the five planned screens through separate 
 To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root, then open `http://localhost:8000/prototype/index.html`. This Upload shell is the starting page. The other static screens can be opened directly at `http://localhost:8000/prototype/ui-tabs/review-queue.html` for Page 2, `http://localhost:8000/prototype/ui-tabs/search-view.html` for Page 4, and `http://localhost:8000/prototype/ui-tabs/analysis.html` for Page 5. Page 3 requires its backend instead of this static server: stop the static server, follow the Python 3.12+ virtual-environment and dependency setup in the [prototype README](../prototype/README.md#page-3-validation-prototype-88), then run `python3 -m uvicorn validation.app:create_app --factory --host 127.0.0.1 --port 8000` from the `prototype` directory. Open `http://127.0.0.1:8000/` for validation. With its dependencies and pytest installed in that environment, run `python3 -m pytest -q` from `prototype` for the Python tests. The separate queue and analysis logic checks require Node.js 18+; from the repository root, run `node --test prototype/ui-tabs/review-queue.test.js prototype/ui-tabs/analysis.test.js`. Python alone cannot run those JavaScript tests.
 
 [[task:#146]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/146)
-
-[[task:#224]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/224)
 
 ## 6. Project Timeline
 
