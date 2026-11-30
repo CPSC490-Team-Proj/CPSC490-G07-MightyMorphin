@@ -345,29 +345,6 @@ The alternative branches distinguish a failed read from a valid request with too
 The figure is the intended service interaction, not evidence that the production integrations are deployed. The current Page 5 prototype exercises selection, eligibility checks, result rendering and simulated failure feedback using synthetic JavaScript records. Its authentication, Snowflake retrieval and backend service boundary are not connected, so production authorization must still be enforced on the server when those integrations are built. The diagram intentionally leaves final routes, unit conversion and later export behavior unspecified. Its correspondence with the prototype is described in the Page 5 implementation subsection below. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
 
 ![UI wireframes showing document upload, review, validation, material records and analysis](../docs/design/ui-wireframe.png)
-**04 Search and View Material Records**
-The Materials page allows an Employee to find, review, and prepare material records for comparison. It is the main location where users work with approved material information after documents have been uploaded, processed, validated, and added to the system.
-At the top of the page, the user sees the Materials Database header, their signed-in name, and a Sign Out option. The navigation bar allows the user to move between the main areas of the application: Upload, Review Queue, Materials, and Analysis. The Materials tab is highlighted when the user is currently searching or reviewing material records.
-
-The page provides three search fields:
-- Material/Lot allows the user to search for a material identifier, material name, or lot number.
-- Vendor allows the user to locate records associated with a particular supplier.
-- Source Type allows the user to search by the type of supporting document, such as a Certificate of Conformance or material test report.
-The user enters one or more search criteria and selects Submit to display matching approved material records. The user can select Reset to clear the search fields and begin a new search. If no records match the selected criteria, the page should communicate clearly that no matching material records were found.
-
-Search results appear in a table. Each row represents one approved material record and displays the material and lot, vendor, source-document type, and an action for viewing the record. The user can select an individual record to view its available details, including material properties, units, specifications, processing information, source-document context, and available review history.
-
-Each result row also contains a selection box. The user can select one or more records for later comparison. A user may select records individually, select multiple records by clicking their rows, or use the select-all option to select every material currently displayed in the results table.
-
-The page displays the number of currently selected materials. This gives the user immediate confirmation that the intended records have been included in the comparison set. Selected rows are visually highlighted so that the user can easily distinguish them from unselected records.
-
-The Compare Selected action becomes available only after the user selects at least two material records. This prevents the user from attempting a comparison with only one record. Once the user starts a comparison, the application takes the selected records to the Analysis area, where the user can compare compatible material-property values, review specification compliance, examine historical trends, or view mechanical-property ranges.
-
-The results area supports scrolling so that the user can review a large list of records while keeping the table headings visible. This makes it easier to identify the material, vendor, source type, and available action for each record when working with historical material data.
-
-Overall, the Materials page gives Employees one place to search the approved material database, narrow results by relevant criteria, select records of interest, inspect individual records, and begin a comparison or analysis workflow.
-![](../docs/design/ui-wireframe/ui-wireframe-materials.png)
-[[task#171]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/171)
 
 The Upload screen in Figure 5 begins with existing digital or already-scanned PDF Certificates of Conformance and material test reports; physical scanning is outside the application. It provides single or batch selection, document type per file, an optional vendor and an explicit action to begin processing. File-level feedback lets the user identify an invalid document or unsuccessful handoff without assuming that every selected file became a usable record. Keeping intake focused on document submission avoids placing extraction correction and approval inside the upload form. These are wireframe interactions: the current Page 1 implementation is still a navigation shell, and the runnable upload workflow is separate work under feature 86. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#86]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/86)
 
@@ -843,6 +820,32 @@ Several choices in the traceability design were made over specific alternatives.
 A short example shows how the link is used. In the design, when a certificate of conformance is processed, its PDF is saved to storage under a new key, and the database records that key, the file's checksum and the document type; in the prototype, the demonstration data performs this step. The extraction step then creates a pending or flagged record that points to that document. A reviewer may correct the material identifier, the lot and several property values, and finally approve the record; none of these steps changes which document the record points to. When the approved record is later returned for search, it carries the same key, checksum and document type, so the search page can request the record's source, which re-checks the stored copy against its checksum before the file is shown; the search prototype does not use this yet. If anyone tries to point the record at another document or edit the stored key, the database refuses the change. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#164]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/164) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
 
 Moving this design from the prototype to Snowflake will need more than a change of connection. On standard Snowflake tables, primary, unique and foreign keys can be declared but are not enforced; only NOT NULL and CHECK constraints are, while Snowflake's hybrid tables do enforce keys [6]. Snowflake also has no triggers that can reject a change. The uniqueness of keys and the rules that keep the link fixed would therefore have to be enforced elsewhere, unless hybrid tables are used for the key constraints: in the backend's write path, in the extraction service that creates records, and through database roles. Snowflake grants privileges per table rather than per column, so the roles used by the application and by import jobs would be given permission to insert and read source documents but not to update, delete or truncate them, and changes to material records would be allowed only through the backend's own role. The prototype's tests describe the required behavior and can be kept as checks against that production code. Several parts are not designed yet: how replacing a PDF is presented to the reviewer, whether the S3 bucket uses versioning or write-once retention to protect the stored files themselves, how long source documents are kept, and which users may open them; the last belongs to secure source-document retrieval. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
+
+### Prototype Page 4 - Search and View Material Records**
+
+![Search and View Material Records](../docs/design/ui-wireframe/ui-wireframe-materials.png)
+
+The Materials page allows an Employee to find, review, and prepare material records for comparison. It is the main location where users work with approved material information after documents have been uploaded, processed, validated, and added to the system.
+At the top of the page, the user sees the Materials Database header, their signed-in name, and a Sign Out option. The navigation bar allows the user to move between the main areas of the application: Upload, Review Queue, Materials, and Analysis. The Materials tab is highlighted when the user is currently searching or reviewing material records.
+
+The page provides three search fields:
+- Material/Lot allows the user to search for a material identifier, material name, or lot number.
+- Vendor allows the user to locate records associated with a particular supplier.
+- Source Type allows the user to search by the type of supporting document, such as a Certificate of Conformance or material test report.
+The user enters one or more search criteria and selects Submit to display matching approved material records. The user can select Reset to clear the search fields and begin a new search. If no records match the selected criteria, the page should communicate clearly that no matching material records were found.
+
+Search results appear in a table. Each row represents one approved material record and displays the material and lot, vendor, source-document type, and an action for viewing the record. The user can select an individual record to view its available details, including material properties, units, specifications, processing information, source-document context, and available review history.
+
+Each result row also contains a selection box. The user can select one or more records for later comparison. A user may select records individually, select multiple records by clicking their rows, or use the select-all option to select every material currently displayed in the results table.
+
+The page displays the number of currently selected materials. This gives the user immediate confirmation that the intended records have been included in the comparison set. Selected rows are visually highlighted so that the user can easily distinguish them from unselected records.
+
+The Compare Selected action becomes available only after the user selects at least two material records. This prevents the user from attempting a comparison with only one record. Once the user starts a comparison, the application takes the selected records to the Analysis area, where the user can compare compatible material-property values, review specification compliance, examine historical trends, or view mechanical-property ranges.
+
+The results area supports scrolling so that the user can review a large list of records while keeping the table headings visible. This makes it easier to identify the material, vendor, source type, and available action for each record when working with historical material data.
+
+Overall, the Materials page gives Employees one place to search the approved material database, narrow results by relevant criteria, select records of interest, inspect individual records, and begin a comparison or analysis workflow.
+<br>[[task#171]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/171)<br>
 
 ### Prototype page 2 — Processing and review queue
 
