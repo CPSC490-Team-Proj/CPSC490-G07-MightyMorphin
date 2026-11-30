@@ -1,4 +1,4 @@
-"""Synthetic demo data: four records and generated PDFs.
+"""Synthetic demo data: five records and generated PDFs.
 
 Nothing here comes from Edwards. Material IDs, lots, vendors and values are
 invented for the demo, and every generated PDF is stamped as a synthetic
@@ -9,6 +9,7 @@ Record 1  FLAGGED   low-confidence tensile strength, missing elongation (the wir
 Record 2  PENDING   no flags, ready to approve
 Record 3  FLAGGED   its PDF copy is missing from storage, so it cannot be approved
 Record 4  APPROVED  opens read-only
+Record 5  PENDING   internal test report with no vendor and no lot (#113: optional data absent)
 """
 
 from __future__ import annotations
@@ -48,6 +49,9 @@ RECORDS = [
      [("Tensile strength", "720", 0.98, None),
       ("Elongation", "22", 0.97, None)],
      [("Tensile strength", "720 MPa"), ("Elongation", "22 %")], True),
+    (5, "internal-test-report-005.pdf", "TEST_REPORT", "DIGITAL", None, "M-005", None, "PENDING",
+     [("Yield strength", "505", 0.96, None)],
+     [("Yield strength", "505 MPa")], True),
 ]
 
 
@@ -91,7 +95,7 @@ def make_pdf(title: str, lines: list[str], page_two: list[str]) -> bytes:
 
 
 def load(store: Store, documents: DocumentStore) -> None:
-    """Create the schema and the four demo records."""
+    """Create the schema and the five demo records."""
     store.create_schema()
     role = store.execute("INSERT INTO ROLE (name) VALUES ('R_AND_D')")
     store.execute(
@@ -104,7 +108,8 @@ def load(store: Store, documents: DocumentStore) -> None:
          values, printed, keep_pdf) in RECORDS:
         pdf = make_pdf(
             f"{'Certificate of Conformance' if doc_type == 'COC' else 'Test report'} - {filename}",
-            [f"Vendor: {vendor}", f"Material ID: {material}", f"Lot number: {lot}", "",
+            [f"Vendor: {vendor or 'none (internal test)'}", f"Material ID: {material}",
+             f"Lot number: {lot or 'not stated'}", "",
              "Mechanical properties"] + [f"  {name}: {shown}" for name, shown in printed],
             ["Illustrative values for the CPSC 490 page 3 prototype.",
              "Not derived from any real certificate or test report."],
@@ -122,7 +127,7 @@ def load(store: Store, documents: DocumentStore) -> None:
         # Mocked extraction: the fixture values stand in for the OCR passes.
         created = store.add_extracted_record(document_id, material, lot, values, EXTRACTED_AT)
         if created != record_id:
-            raise RuntimeError("fixture record ids must stay 1-4")
+            raise RuntimeError("fixture record ids must stay 1-5")
         if status == "APPROVED":
             store.approve(record_id, DEMO_REVIEWER_ID, APPROVED_AT)
         elif store.get_record(record_id)["review_status"] != status:

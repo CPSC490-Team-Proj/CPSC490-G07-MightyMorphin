@@ -201,7 +201,11 @@ Python was chosen as the primary programming language because it is widely known
 **Undecided Technology/Resource(s)**
 
 Technology for extraction tool will be decided after snowflake trial. Alternatives for extraction tool include Snowflake, Textract, and Tesseract. Frontend area tool has not been decided as of November 16, 2026. Options for frontend include React and Vue.
+
 <h3>Use Case Diagram</h3>
+
+![Use Case Diagram](../docs/design/use-case.png)
+
 The Material Data Management System is an internal web application designed to centralize material information currently contained in Certificates of Conformance (CoCs), material test reports, and other supported material documents. The system will reduce the manual effort required to locate, extract, verify, compare, and analyze material information by converting approved document data into structured material records.
 
 The system has two primary actor types: Employees and Managers. The Employee actor represents all regular system users, including employees from R&D, Manufacturing, Modeling, and other authorized Edwards Lifesciences groups. These users are intentionally treated as one actor because the proposed system does not restrict normal material-data functions based on departmental affiliation. Any authorized Employee may use the same document-processing, record-viewing, and analysis capabilities. The Manager actor represents users responsible for administrative oversight, including permission management, processing-job monitoring, and audit-log export.
@@ -285,7 +289,6 @@ A Manager monitors document-processing activity and job status. The system provi
 
 **UC18 — Export Audit Logs**<br>
 A Manager exports the system audit log. The audit log records significant activity, including uploads, processing events, validation actions, corrections, approvals, record access where required, exports, and administrative changes. Audit-log export supports accountability, traceability, quality review, and investigation of system activity.
-![Use Case Diagram](../docs/design/use-case.png)
 <br>[[task:#36]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/39)<br>
 
 ![ER Diagram](../docs/design/er-diagram.png)
@@ -821,8 +824,6 @@ A short example shows how the link is used. In the design, when a certificate of
 
 Moving this design from the prototype to Snowflake will need more than a change of connection. On standard Snowflake tables, primary, unique and foreign keys can be declared but are not enforced; only NOT NULL and CHECK constraints are, while Snowflake's hybrid tables do enforce keys [6]. Snowflake also has no triggers that can reject a change. The uniqueness of keys and the rules that keep the link fixed would therefore have to be enforced elsewhere, unless hybrid tables are used for the key constraints: in the backend's write path, in the extraction service that creates records, and through database roles. Snowflake grants privileges per table rather than per column, so the roles used by the application and by import jobs would be given permission to insert and read source documents but not to update, delete or truncate them, and changes to material records would be allowed only through the backend's own role. The prototype's tests describe the required behavior and can be kept as checks against that production code. Several parts are not designed yet: how replacing a PDF is presented to the reviewer, whether the S3 bucket uses versioning or write-once retention to protect the stored files themselves, how long source documents are kept, and which users may open them; the last belongs to secure source-document retrieval. [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109) · [[feature:#163]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/163) · [[feature:#165]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/165)
 
-### Prototype Page 4 - Search and View Material Records**
-
 ![Search and View Material Records](../docs/design/ui-wireframe/ui-wireframe-materials.png)
 
 The Materials page allows an Employee to find, review, and prepare material records for comparison. It is the main location where users work with approved material information after documents have been uploaded, processed, validated, and added to the system.
@@ -846,6 +847,13 @@ The results area supports scrolling so that the user can review a large list of 
 
 Overall, the Materials page gives Employees one place to search the approved material database, narrow results by relevant criteria, select records of interest, inspect individual records, and begin a comparison or analysis workflow.
 <br>[[task#171]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/171)<br>
+### Prototype material detail view
+
+Once a record is approved, the prototype can show it as material data in a [material detail view](../prototype/ui-tabs/material-detail.html). The view lists every approved record and, for the one selected, shows three groups of information: identification (the material ID, lot number and vendor), the mechanical properties with their values and units, and the source document. The source group gives the document's category (certificate of conformance or test report), its file name, the S3 object key and checksum stored for it, and whether the stored copy still matches that checksum; a link opens the PDF only when it does. Vendor and lot are optional, because an internal test report may have no vendor and a document may not state a lot, so the view shows "Not recorded" for them instead of failing. A property for which the extraction reported no value is left out rather than shown as zero. Page 3 links an approved record to its detail view, and a fifth demonstration record, an internal test report with no vendor and no lot, shows the missing-data case once it is approved. [[task:#113]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/113) · [[task:#109]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/109)
+
+The detail view reads from its own backend endpoint, `GET /materials/{id}`, which selects a record only if its review status is approved; the same condition is applied when its property values are read. This was chosen over loading the record through page 3's endpoint and hiding fields in the browser, because that endpoint also returns confidence scores and flags, and a mistake in the screen would then show candidate values as material data. Pending, flagged, rejected and unknown records all receive the same "not found" answer, so the endpoint does not reveal that unapproved data exists for a record. The view is per record rather than per material, because two lots of one material can come from different documents with different values, and each value must stay tied to its own source. This view is the prototype's part of Objective 3.3, viewing approved material-record details and source context; comparing approved records, Objective 3.4, is left to the comparison work in Goal 3 and can build on it. [[task:#113]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/113)
+
+The tests in `prototype/tests/test_material_detail.py` are named after the five items in the task's Definition of done. They check the identification and property values of an approved record, including values corrected during review; the source category, S3 key and checksum for both a certificate of conformance and a test report; the stored-copy check when the copy has been replaced; that pending, flagged, rejected and failed-approval records return no detail, and that a storage failure returns an error instead of a crash; and records with and without a vendor and lot side by side. Removing the approved-only condition from the record query makes seven of these tests fail, which shows that they catch the leak they were written for; the same condition on the property-value query is a second safeguard that these tests do not exercise separately. Several parts are not built yet: the page 4 search results do not link to the detail view, because that page still uses its own fixtures; there is no access control on the endpoint, because sign-in is mocked; and each value is shown in its property's standard unit, which the automatic checks require, because unit conversion is not designed. [[task:#113]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/113)
 
 ### Prototype page 2 — Processing and review queue
 
@@ -868,7 +876,7 @@ To start the prototype at Page 1 (Upload), run `python3 -m http.server 8000 --bi
 > Identifies tasks (project objectives) to be performed, milestones to be
 > met, and the estimated number of hours for each task.
 
-This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [6]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
+This timeline is the plan for building the system in CPSC 491 during the Spring 2027 semester. It does not repeat this semester's proposal sprints, which are recorded on the project board and in the sprint reviews. California State University, Fullerton's Spring 2027 classes run from January 23 to May 14, 2027, with spring recess from March 29 to April 4 and final examinations from May 15 to 21 [7]. The plan divides the semester into seven two-week sprints, S1 to S7, followed by a final week, and sets a milestone, M1 to M7, that is described after the table. Sprint 5 spans spring recess, so it has three calendar weeks but only two weeks of work. The estimates assume that each of the five team members works about 10 hours per week for the 15 weeks of classes, or about 150 hours each and 750 hours in total. The table plans 650 hours, 130 for each member, which leaves about 100 hours, roughly 13 percent, for delays, rework and sponsor requests. No member is planned for more than about 25 hours in any one sprint, and each feature's estimate includes its own unit and acceptance tests.
 
 | Task (objective) | Milestone | Owner | Est. hours | Sprint phase |
 |-------------------------|---------|----------------|--------|-------------|
@@ -987,9 +995,9 @@ not an AI tool assisted with it.
     <https://docs.cloud.google.com/document-ai/docs/processors-list#processor_form-parser>. [Accessed: Nov. 29, 2026].<br><br>
 [5] NASA Glenn Research Center, "Shape Memory Materials Database." 
     <https://shapememory.grc.nasa.gov/>. [Accessed: Nov. 28, 2026].<br><br>
-[6] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
-  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
 [6] Snowflake, "Overview of constraints," Snowflake Documentation.
     <https://docs.snowflake.com/en/sql-reference/constraints-overview>. [Accessed: Nov. 27, 2026].<br><br>
+[7] California State University, Fullerton, "Academic Calendar 2026–2027," Office of the University Registrar.
+  <https://apps.fullerton.edu/AcademicCalendar/AcademicYear.aspx?Year=2026>. [Accessed: Nov. 28, 2026].<br><br>
 
   [[task:#149]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/149)
