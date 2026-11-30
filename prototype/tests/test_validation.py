@@ -221,9 +221,15 @@ def test_ac4_page_has_the_wireframe_controls(client):
     for needed in ('Original PDF preview', 'id="open-pdf"', '<th scope="col">Field</th>',
                    '<th scope="col">Editable value</th>', '<th scope="col">Review flag</th>',
                    'Correction note', 'id="save-draft"', 'Re-extract / replace',
-                   'id="approve"', 'id="feedback"', 'Review queue', 'Materials', 'Analysis',
-                   '--red-deep: #80001f'):
+                   'id="approve"', 'id="feedback"'):
         assert needed in html, needed
+    assert 'data-app-navigation="validation"' in html
+    navigation = client.get("/ui-tabs/shared/navigation.js").text
+    for label in ('Review Queue', 'Materials', 'Analysis'):
+        assert label in navigation
+    theme = client.get("/ui-tabs/shared/theme.css").text
+    assert '--red: #800020' in theme
+    assert '--red-deep: var(--red)' in theme
     home = client.get("/", follow_redirects=False)
     assert home.headers["location"] == "/ui-tabs/validation.html"
 
