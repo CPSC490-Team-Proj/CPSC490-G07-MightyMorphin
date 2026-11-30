@@ -346,19 +346,36 @@ The alternative branches distinguish a failed read from a valid request with too
 
 The figure is the intended service interaction, not evidence that the production integrations are deployed. The current Page 5 prototype exercises selection, eligibility checks, result rendering and simulated failure feedback using synthetic JavaScript records. Its authentication, Snowflake retrieval and backend service boundary are not connected, so production authorization must still be enforced on the server when those integrations are built. The diagram intentionally leaves final routes, unit conversion and later export behavior unspecified. Its correspondence with the prototype is described in the Page 5 implementation subsection below. [[task:#94]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/94) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95)
 
-![UI wireframes showing document upload, review, validation, material records and analysis](../docs/design/ui-wireframe.png)
+*Figure 5.1 - Page 1: Document Upload.*
 
-*Figure 5. UI Wireframes. Screen navigation and interaction notes are included in the overview.*
+![Page 1 document upload wireframe](../docs/design/ui-wireframe/ui-wireframe-upload.png)
 
-The Upload screen in Figure 5 begins with existing digital or already-scanned PDF Certificates of Conformance and material test reports; physical scanning is outside the application. It provides single or batch selection, document type per file, an optional vendor and an explicit action to begin processing. File-level feedback lets the user identify an invalid document or unsuccessful handoff without assuming that every selected file became a usable record. Keeping intake focused on document submission avoids placing extraction correction and approval inside the upload form. These are wireframe interactions: the current Page 1 implementation is still a navigation shell, and the runnable upload workflow is separate work under feature 86. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#86]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/86)
+The Upload screen in Figure 5.1 begins with existing digital or already-scanned PDF Certificates of Conformance and material test reports; physical scanning is outside the application. It provides single or batch selection, document type per file, an optional vendor and an explicit action to begin processing. File-level feedback lets the user identify an invalid document or unsuccessful handoff without assuming that every selected file became a usable record. Keeping intake focused on document submission avoids placing extraction correction and approval inside the upload form. These are wireframe interactions: the current Page 1 implementation is still a navigation shell, and the runnable upload workflow is separate work under feature 86. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#86]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/86)
+
+*Figure 5.2 - Page 2: Processing and Review Queue.*
+
+![Page 2 processing and review queue wireframe](../docs/design/ui-wireframe/ui-wireframe-review-queue.png)
 
 The Processing and Review Queue screen makes the distinction between processing status and review status visible. A document can be processing, failed or unsupported before it produces candidate data; a candidate awaiting human action can be pending or flagged. The queue places document identity, status, feedback and the next relevant action together, so a user can open a candidate for validation or investigate a failed attempt. This separate screen was chosen over a single upload-and-edit page because processing may finish after submission and different documents can need different actions. An approved record belongs in Materials rather than continuing to appear as an item waiting for review. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#93]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/93)
 
+*Figure 5.3 - Page 3: Validate Extracted Information.*
+
+![Page 3 validation wireframe](../docs/design/ui-wireframe/ui-wireframe-validation.png)
+
 The Validation screen places extracted fields beside the source PDF so a reviewer can check a value in context, correct it and resolve required flags. Saving a draft and approving a record are separate actions: a saved correction does not itself make the candidate approved. The intended storage boundary keeps structured candidate values, pending items, validation results and review events in Snowflake, while the original PDF is retained in AWS storage, with S3 proposed. The team's three-check and approximately 90 percent confidence rule determines when extraction requires attention; the aggregation method and exact confidence calibration remain unspecified. Corrections and approvals retain their user and timestamp, but the removed ordinary-user history panels do not imply a general audit-log browser. Audit investigation and export belong to the Manager workflow. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#88]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/88)
+
+*Figure 5.4 - Page 4: Search and View Material Records.*
+
+![Page 4 materials search and view wireframe](../docs/design/ui-wireframe/ui-wireframe-materials.png)
 
 The Materials screen is the entry point for finding and inspecting approved information. Its material/lot, vendor and source-type controls sit above the results so the user can see which criteria a search is intended to apply. A selected result exposes material properties, units and its source-document reference; selecting records for comparison passes their identifiers to Analysis. Retaining the source reference was preferred to presenting extracted numbers without supporting evidence. The wireframe describes the intended search and detail behavior; the current Page 4 prototype still uses its own fixtures and does not yet implement server-backed filtering or the shared approved-record dataset. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#90]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/90)
 
+*Figure 5.5 - Page 5: Analysis Results.*
+
+![Page 5 analysis results wireframe](../docs/design/ui-wireframe/ui-wireframe-analysis.png)
+
 The Analysis screen keeps the selected materials, property values and units visible alongside the comparison and visualization controls. Comparison, trend and range are separate view choices, and missing or incompatible values require an explanation instead of an apparently complete chart. The screen does not assume sponsor specification limits have been supplied and therefore cannot make a compliance conclusion from an illustrative value alone. The wireframe uses a persistent navigation bar across the screens to make the longer upload-to-analysis journey understandable. Exact role permissions, the Manager interface, confidence aggregation and the later export workflow remain undesigned; the shared-layout task turns the navigation concept into a consistent prototype shell without settling those production decisions. [[task:#122]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/122) · [[feature:#95]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/95) · [[task:#195]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/195)
+
 [[task:#41]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/41)
 
 
@@ -838,6 +855,8 @@ The tests in `prototype/tests/test_material_detail.py` are named after the five 
 [[feature:#93]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/93) implements the [processing and review queue prototype](../prototype/ui-tabs/review-queue.html) from the page 2 wireframe. The screen presents each illustrative document's filename, material ID, vendor, processing or review status, feedback, and context-appropriate action. Users can search by filename, material ID, vendor, or document ID and filter Processing, Failed, Unsupported, Pending, Flagged, or Approved. Loading, empty-queue, no-match, and service-error states are included. Approved records are not retained in the queue; selecting Approved returns an explanatory no-match state and directs users to Materials.
 
 Processing details show the current step and progress and let the user simulate a successful transition to Pending or a failed extraction. Pending and Flagged entries open an in-page page 3 validation handoff with the document reference; it does not approve or persist candidate data, because the page 3 workflow is a separate prototype. Failed entries support retry and PDF replacement, including file-type checks, duplicate-request protection, and simulated success and service-failure feedback. All records and service behavior are local fixtures; Snowflake, backend APIs, authentication, durable storage, and source-document upload are not connected. Run it from the repository root with `python3 -m http.server 8000 --directory prototype` and open `http://localhost:8000/ui-tabs/review-queue.html`. The behavior checks are in `prototype/ui-tabs/review-queue.test.js` and run with Node.js 18+ using `node --test prototype/ui-tabs/review-queue.test.js`.
+
+[[task:#208]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/208)
 
 ## 5. Project Outcomes
 
