@@ -1069,6 +1069,7 @@ marked standalone, while issue-backed parent relationships retain typed links.
 |[[task:#199]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/199)|Task|Replace the Goal 1 planned-activities rows with paragraphs|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#200]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/200)|Task|Link tasks#195 and task#197-#199 in proposal §4|Standalone Documentation Task|[@cpham2005](https://github.com/cpham2005)|Sprint 4|
 |[[task:#203]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/203)|Task|Task: Update `proposal/to-word.lua` to the November 18 version|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
+|[[task:#224]](https://github.com/CPSC490-Team-Proj/CPSC490-G07-MightyMorphin/issues/224)|Task|Task: Review proposal DOCX formatting after planned-activities updates|Standalone Documentation Task|[@liamw5265](https://github.com/liamw5265)|Sprint 4|
 
 ### Prototype page 5 — Analysis results
 
