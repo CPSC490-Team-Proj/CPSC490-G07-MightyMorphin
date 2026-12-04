@@ -45,3 +45,10 @@ prototype/.connected-data/
 prototype/.report-examples/
 prototype/.report-data*/
 prototype/.connected-data.backup-*/
+
+# Generated browser-only demo package
+prototype/browser-demo/*
+!prototype/browser-demo/browser-only/
+prototype/browser-demo/browser-only/*
+!prototype/browser-demo/browser-only/materials-browser-demo.zip
+prototype/browser-demo.zip

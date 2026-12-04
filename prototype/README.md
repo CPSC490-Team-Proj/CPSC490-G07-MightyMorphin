@@ -446,3 +446,43 @@ For a quick demo, each report has only two flagged values on its first specimen
 the two values and click Approve. Approval saves edits/checks automatically,
 so a separate Save draft click and a correction note are optional. Unresolved
 flags, invalid values or an unavailable source still prevent approval.
+
+
+## Browser-only presentation demo (no Python on the presentation computer)
+
+The separate browser package uses the existing screens, invented report data and
+an IndexedDB adapter. PDFs and edits remain in the current browser profile; no
+application server, API account, Python or Node is needed to run the finished
+package. Uploads receive preset synthetic results, not OCR. Two fields on the
+first specimen require checking, then Approve saves the checks without a note.
+Only approved records reach Materials and Analysis. Reset browser demo clears
+the demo's local PDFs and records after confirmation.
+
+To rebuild on a development computer with Node installed:
+
+```bash
+node prototype/build_browser_demo.cjs
+```
+
+Transfer the complete generated `prototype/browser-demo/` folder to the VM,
+extract it if zipped, and open its `index.html` in Edge or Chrome. Keep all files
+together. The same folder can be uploaded to an approved static HTTPS host;
+it supports hosting below a path prefix and needs no server routes. A change of
+URL, browser or profile uses separate browser storage. If company browser policy
+blocks local-file storage, use the approved static-hosted URL instead.
+
+The build reads only `ui-tabs/`, the logo, and `browser-only/`. It does not read
+private report inputs, uploaded PDFs, environment settings or SQLite files.
+Generated output is ignored by Git; canonical source is `browser-only/` plus
+`build_browser_demo.cjs`. The Python-backed version remains available separately.
+
+With Playwright installed in a development environment, the offline smoke check is:
+
+```bash
+node prototype/browser-only/smoke.cjs
+```
+
+It verifies local-file operation with networking disabled, PDF byte integrity,
+idempotent processing, rejection of invalid edits, two-value review, note-free
+approval, approved-only search, comparison/trend/range, details, reload persistence
+and reset. `PLAYWRIGHT_MODULE` and `BROWSER_EXECUTABLE` may select installed tools.
