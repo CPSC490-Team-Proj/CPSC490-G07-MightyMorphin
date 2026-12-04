@@ -1,6 +1,6 @@
 """PDF intake: local S3/Snowflake/processing-queue adapters for feature #86.
 
-No extraction or material approval occurs here. Uploads survive validation-demo
+Only basic text metadata detection occurs here; no property extraction or material approval. Uploads survive validation-demo
 resets/restarts in a separate folder; only synthetic PDFs should be submitted.
 """
 from __future__ import annotations
@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 import hashlib
+import re
 import sqlite3
 from uuid import UUID, uuid4
 
@@ -24,6 +25,22 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_FILES = 10
 DOCUMENT_TYPES = {"COC": "Certificate of Conformance", "TEST_REPORT": "Material test report"}
 DEMO_USER = "Demo Uploader"
+
+
+def detect_metadata(data):
+    """Read explicit text metadata only; never guess from filename or invent a vendor."""
+    try:
+        text = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(data)).pages)
+    except Exception:
+        return "AUTO", ""
+    vendor = re.search(r"(?im)^\s*(?:vendor|supplier|manufacturer)\s*:\s*([^\r\n]{1,120})", text)
+    if re.search(r"certificate\s+of\s+(?:conformance|compliance)|\bCoC\b", text, re.I):
+        kind = "COC"
+    elif re.search(r"test\s+report|tensile\s+strength|elongation", text, re.I):
+        kind = "TEST_REPORT"
+    else:
+        kind = "AUTO"
+    return kind, vendor.group(1).strip() if vendor else ""
 
 
 class UploadBodyLimit:
@@ -177,7 +194,7 @@ def upload_router(service: UploadService) -> APIRouter:
 
     @router.get("/uploads/sample.pdf")
     def sample():
-        return Response(make_pdf("Synthetic upload example", ["Vendor: Demo Materials Lab", "Material: DEMO-001"], ["Upload demonstration only."]),
+        return Response(make_pdf("Synthetic upload example", ["Vendor: Demo Materials Lab", "Material: DEMO-001", "Tensile strength: 850 MPa", "Elongation: 18 %"], ["Synthetic values for the connected demonstration."]),
                         media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="synthetic-upload-example.pdf"'})
 
     @router.get("/uploads")
@@ -185,13 +202,13 @@ def upload_router(service: UploadService) -> APIRouter:
         return service.list()
 
     @router.post("/uploads")
-    async def upload(file: UploadFile = File(...), document_type: str = Form(...), vendor: str = Form(""),
+    async def upload(file: UploadFile = File(...), document_type: str = Form("AUTO"), vendor: str = Form(""),
                      demo_failure: str = Form("none"), idempotency_key: str = Header(..., alias="Idempotency-Key")):
         try:
             idempotency_key = str(UUID(idempotency_key))
         except ValueError as exc:
             raise HTTPException(422, "A valid upload retry reference is required.") from exc
-        if document_type not in DOCUMENT_TYPES:
+        if document_type not in (*DOCUMENT_TYPES, "AUTO"):
             raise HTTPException(422, "Choose a supported document type for this file.")
         vendor = vendor.strip()
         if len(vendor) > 120 or any(ord(c) < 32 for c in vendor):
@@ -203,6 +220,8 @@ def upload_router(service: UploadService) -> APIRouter:
         finally:
             await file.close()
         await run_in_threadpool(validate_pdf, file.filename or "", file.content_type or "", data)
+        if document_type == "AUTO":
+            document_type, vendor = await run_in_threadpool(detect_metadata, data)
         try:
             result, repeated = await run_in_threadpool(service.submit, file.filename, document_type, vendor, data, idempotency_key, demo_failure)
         except (sqlite3.Error, OSError) as exc:

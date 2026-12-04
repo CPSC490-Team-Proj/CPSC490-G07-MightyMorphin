@@ -33,8 +33,8 @@ footer {padding:20px;color:#555}
 <main>
 <nav data-app-navigation="analysis"></nav>
 <h2>Compare material properties</h2>
-<p class="notice">Synthetic-data prototype. Snowflake, SSO, source PDFs, audit logging and export are not connected. Never upload sponsor data here.</p>
-<section><h3>Selected records</h3><p id="handoff"></p><fieldset id="records"><legend>Choose illustrative records</legend></fieldset><button class="secondary" id="clear" type="button">Clear selection</button></section>
+<p class="notice">Local review workflow. Values come from shared approved records; report examples are manually transcribed and sign-in is simulated. No specification or compliance conclusions are made.</p>
+<section><h3>Selected records</h3><p id="handoff"></p><fieldset id="records"><legend>Choose approved records</legend></fieldset><button class="secondary" id="clear" type="button">Clear selection</button></section>
 <section><div class="actions">
 <label for="property">Property<select id="property"><option value="strength">Tensile strength</option><option value="elongation">Elongation</option></select></label>
 <label for="view">Analysis view<select id="view"><option value="compare">Compare</option><option value="trend">Historical trend</option><option value="range">Property range</option></select></label>
@@ -50,10 +50,21 @@ footer {padding:20px;color:#555}
 'use strict';
 const {analyze,demoRecords,properties}=MaterialAnalysis;
 const $=id=>document.getElementById(id), params=new URLSearchParams(location.search);
-const incoming=(params.get('ids')||'1,2').split(',').filter(Boolean);
-const unknown=incoming.filter(id=>!demoRecords.some(r=>r.id===id));
-$('handoff').textContent=params.has('ids')?'Selection received from Materials. IDs resolve to synthetic fixtures only.':'Showing two synthetic approved records. You may change the selection below.';
-for(const r of demoRecords){const label=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=r.id;c.checked=incoming.includes(r.id);label.append(c,document.createTextNode(` ${r.name} — ${r.status}`));$('records').append(label);c.addEventListener('change',run);}
+const incoming=(params.get('ids')||'').split(',').filter(Boolean);
+let analysisRecords=[], unknown=[], recordsLoaded=false;
+async function loadRecords(){
+ $('run').disabled=true;$('records').replaceChildren();$('values').replaceChildren();$('chart').replaceChildren();$('warnings').replaceChildren();$('range').textContent='';$('feedback').textContent='Loading approved records…';
+ try{
+  if(params.get('fixtures')==='1') analysisRecords=demoRecords;
+  else{const response=await fetch('/analysis-records');if(!response.ok)throw Error();analysisRecords=await response.json();if(!Array.isArray(analysisRecords))throw Error();}
+  recordsLoaded=true;
+  if(!params.has('ids')&&!incoming.length)incoming.push(...analysisRecords.slice(0,2).map(r=>r.id));
+  unknown=incoming.filter(id=>!analysisRecords.some(r=>r.id===id));
+  $('handoff').textContent=params.get('fixtures')==='1'?'Explicit standalone fixture demonstration.':'Shared approved-record dataset. Upload and approve a record to make it available here.';
+  for(const r of analysisRecords){const label=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=r.id;c.checked=incoming.includes(r.id);label.append(c,document.createTextNode(` ${r.name} — ${r.status}`));$('records').append(label);c.addEventListener('change',run);}
+  $('run').disabled=false;run();
+ }catch{recordsLoaded=false;analysisRecords=[];$('feedback').textContent='Approved records could not be loaded. Reconnect to the backend and retry. No fixture results are substituted.';$('retry').hidden=false;}
+}
 function cell(row,s){row.insertCell().textContent=String(s??'—');}
 function element(tag,attrs){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function draw(result,view){
@@ -71,17 +82,18 @@ function draw(result,view){
  $('chart').append(svg);
 }
 function run(){
+ if(!recordsLoaded){$('feedback').textContent='Approved records are unavailable. Reconnect to the backend and retry.';$('retry').hidden=false;return;}
  $('values').replaceChildren();$('chart').replaceChildren();$('warnings').replaceChildren();$('range').textContent='';$('retry').hidden=true;
  if($('fail').checked){$('feedback').textContent='Analysis service unavailable (simulated). Clear the failure checkbox and retry; your selection is preserved.';$('retry').hidden=false;return;}
  const ids=[...$('records').querySelectorAll('input:checked')].map(c=>c.value);
- const r=analyze(demoRecords,ids,$('property').value,$('view').value);
- for(const warning of [...r.warnings,...unknown.map(id=>`Incoming record ${id} is not available in the synthetic fixture.`)]){const li=document.createElement('li');li.textContent=warning;$('warnings').append(li);}
+ const r=analyze(analysisRecords,ids,$('property').value,$('view').value);
+ for(const warning of [...r.warnings,...unknown.map(id=>`Incoming record ${id} is not available in the approved dataset.`)]){const li=document.createElement('li');li.textContent=warning;$('warnings').append(li);}
  $('caption').textContent=`${properties[$('property').value].label} (${r.unit})`;
- for(const v of r.values){const row=$('values').insertRow();[v.name,v.date,v.value,v.unit].forEach(x=>cell(row,x));}
+ for(const v of r.values){const row=$('values').insertRow();[v.name,v.date,v.displayValue??v.value,v.unit].forEach(x=>cell(row,x));}
  $('feedback').textContent=r.empty?`No analysis results: select at least ${r.minimum} approved record${r.minimum===1?'':'s'} with compatible values${$('view').value==='trend'?' and valid dates':''}.`:`${r.values.length} compatible approved records. ${r.warnings.length?'Some records were excluded; see explanations.':''}`;
  if(!r.empty){draw(r,$('view').value);if($('view').value==='range')$('range').textContent=`Minimum: ${r.min} ${r.unit}; maximum: ${r.max} ${r.unit}.`;}
 }
 $('clear').onclick=()=>{$('records').querySelectorAll('input').forEach(c=>c.checked=false);run();};
 for(const id of ['property','view','fail'])$(id).addEventListener('change',run);
-$('run').onclick=run;$('retry').onclick=run;run();
+$('run').onclick=run;$('retry').onclick=()=>recordsLoaded?run():loadRecords();loadRecords();
 </script></body></html>

@@ -19,7 +19,7 @@
             if (!p || typeof p.value!=='number' || !Number.isFinite(p.value)) {warnings.push(`${r.name}: missing or invalid property value.`);continue;}
             if (p.unit!==properties[property].unit) {warnings.push(`${r.name}: incompatible unit ${p.unit}; no automatic conversion.`);continue;}
             if (view==='trend' && (!/^\d{4}-\d{2}-\d{2}$/.test(r.date||'') || !Number.isFinite(Date.parse(r.date)))) {warnings.push(`${r.name}: missing or invalid date for trend.`);continue;}
-            values.push({id:r.id,name:r.name,date:r.date,value:p.value,unit:p.unit});
+            values.push({id:r.id,name:r.name,date:r.date,value:p.value,displayValue:p.raw??p.value,unit:p.unit});
         }
         if (view==='trend') values.sort((a,b)=>a.date.localeCompare(b.date));
         const minimum=view==='range'?1:2;

@@ -32,3 +32,20 @@ body > footer { max-width: 1250px; margin: auto; padding: 20px; color: var(--mut
   body > main { padding: 16px; }
   .app-nav a { flex: 1 1 140px; padding: 10px 14px; }
 }
+
+.workflow-banner { padding: 10px 14px; border-left: 4px solid var(--red); background: #fff5df; color: #5b3c13; }
+#uploaded-rows td { overflow-wrap: anywhere; }
+#uploaded-intake table { table-layout: fixed; min-width: 1040px; }
+#uploaded-intake th:nth-child(1) { width: 15%; }
+#uploaded-intake th:nth-child(2) { width: 6%; }
+#uploaded-intake th:nth-child(3) { width: 10%; }
+#uploaded-intake th:nth-child(4) { width: 9%; }
+#uploaded-intake th:nth-child(5), #uploaded-intake th:nth-child(6) { width: 15%; }
+#uploaded-intake th:nth-child(7) { width: 30%; }
+#uploaded-rows td:nth-child(4) { font-size: 14px; overflow-wrap: normal; }
+#uploaded-rows td:nth-child(5), #uploaded-rows td:nth-child(6) { font: 12px/1.6 monospace; }
+#uploaded-rows td:last-child { min-width: 210px; }
+#uploaded-rows select, #uploaded-rows button { display: block; margin: 6px 0; padding: 8px; font: inherit; border: 1px solid var(--red); border-radius: 4px; }
+#uploaded-rows button { background: var(--red); color: white; cursor: pointer; }
+#uploaded-rows a { color: var(--red); font-weight: 600; }
+#uploaded-rows small { display: block; color: var(--danger); }

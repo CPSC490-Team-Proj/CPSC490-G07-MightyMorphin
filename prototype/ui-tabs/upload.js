@@ -1,7 +1,7 @@
 /* Upload UI owns selection only. The server validates, stores and queues PDFs. */
 'use strict';
 const byId = id => document.getElementById(id);
-let rows = [], busy = false, connected = false;
+let rows = [], busy = false, connected = false, reportMode = false;
 let configuration = {max_files: 10, max_bytes: 10 * 1024 * 1024, document_types: {COC: 'Certificate of Conformance', TEST_REPORT: 'Material test report'}};
 
 function validation(file) {
@@ -16,7 +16,7 @@ function addFiles(files) {
   for (const file of files) {
     if (rows.length >= configuration.max_files) { skipped++; continue; }
     const error = validation(file);
-    rows.push({id: crypto.randomUUID(), file, type: 'COC', vendor: '', status: error ? 'invalid' : 'ready', message: error || 'Ready to upload', result: null});
+    rows.push({id: crypto.randomUUID(), file, status: error ? 'invalid' : 'ready', message: error || 'Ready to upload', result: null});
   }
   byId('selection-feedback').textContent = skipped ? `${skipped} file(s) not added: a batch holds at most ${configuration.max_files}. Remove a file before adding more.` : '';
   render();
@@ -24,7 +24,6 @@ function addFiles(files) {
 function controls() {
   byId('files').disabled = busy;
   byId('clear').disabled = busy || !rows.length;
-  byId('demo-outcome').disabled = busy;
   byId('submit').disabled = busy || !connected || !rows.some(r => ['ready', 'failed'].includes(r.status));
   byId('submit').textContent = busy ? 'Uploading…' : 'Upload and process';
   byId('retry').hidden = !rows.some(r => r.status === 'failed');
@@ -37,14 +36,6 @@ function render() {
     const tr = body.insertRow();
     const name = tr.insertCell(); name.textContent = row.file.name;
     const size = document.createElement('small'); size.textContent = `${(row.file.size / 1024).toFixed(1)} KiB`; name.append(size);
-    const type = document.createElement('select'); type.setAttribute('aria-label', `Document type for ${row.file.name}`);
-    for (const [value, label] of Object.entries(configuration.document_types)) type.add(new Option(label, value));
-    type.value = row.type; type.disabled = busy || row.status === 'success';
-    type.onchange = () => { row.type = type.value; row.id = crypto.randomUUID(); row.status = validation(row.file) ? 'invalid' : 'ready'; row.message = validation(row.file) || 'Ready to upload'; render(); };
-    tr.insertCell().append(type);
-    const vendor = document.createElement('input'); vendor.type = 'text'; vendor.maxLength = 120; vendor.value = row.vendor; vendor.placeholder = 'Optional vendor'; vendor.setAttribute('aria-label', `Vendor for ${row.file.name}`); vendor.disabled = busy || row.status === 'success';
-    vendor.oninput = () => { row.vendor = vendor.value; row.id = crypto.randomUUID(); if (row.status === 'failed') {row.status = 'ready'; row.message = 'Ready to upload'; const message = tr.querySelector('.status'); message.textContent = row.message; message.className = 'status'; controls();} };
-    tr.insertCell().append(vendor);
     const status = document.createElement('span'); status.className = 'status' + (['failed', 'invalid'].includes(row.status) ? ' error' : row.status === 'success' ? ' success' : ''); status.textContent = row.message; status.setAttribute('role', 'status');
     const statusCell = tr.insertCell(); statusCell.append(status);
     if (row.result) {const refs = document.createElement('span'); refs.className = 'references'; refs.textContent = `Document: ${row.result.document_id}\nJob: ${row.result.job_id}`; statusCell.append(refs);}
@@ -60,12 +51,18 @@ async function submit(failedOnly = false) {
   byId('batch-feedback').textContent = 'Submitting PDFs. Keep this page open until each file has a result.';
   for (const row of selected) {
     row.status = 'uploading'; row.message = 'Uploading and registering processing job…'; render();
-    const form = new FormData(); form.append('file', row.file); form.append('document_type', row.type); form.append('vendor', row.vendor); form.append('demo_failure', byId('demo-outcome').value);
+    const form = new FormData(); form.append('file', row.file);
     try {
       const response = await fetch('/uploads', {method: 'POST', headers: {'Idempotency-Key': row.id}, body: form});
       const data = await response.json();
       if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'The upload was rejected. Check the file details and retry.');
-      row.result = data; row.status = 'success'; row.message = 'Queued for processing (demo)';
+      row.result = data; row.status = 'success'; row.message = 'Uploaded successfully';
+      if (reportMode) {
+        const processing = await fetch(`/workflow/uploads/${data.document_id}/process`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:'ready'})});
+        const result = await processing.json();
+        row.message = processing.ok ? 'Processed — report result is ready in Review Queue' : (result.detail || 'Uploaded; awaiting document processing');
+      }
+
     } catch (error) {
       row.status = 'failed'; row.message = error instanceof TypeError || error instanceof SyntaxError ? 'Upload response unavailable. Retry to confirm the result safely.' : error.message;
     }
@@ -73,7 +70,7 @@ async function submit(failedOnly = false) {
   }
   busy = false; render();
   const success = rows.filter(r => r.status === 'success').length, failed = rows.filter(r => r.status === 'failed').length, invalid = rows.filter(r => r.status === 'invalid').length;
-  byId('batch-feedback').textContent = `${success} queued, ${failed} failed, ${invalid} invalid. ${failed ? 'Choose the successful demo outcome before retrying simulated failures. Successful files will not be resubmitted.' : 'Queued files are waiting for the demo processor; no extraction or approval has occurred.'}`;
+  byId('batch-feedback').textContent = `${success} queued, ${failed} failed, ${invalid} invalid. ${failed ? 'Retry failed files when the upload service is available. Successful files will not be resubmitted.' : 'Open Review Queue to see specimen records and uploaded document status.'}`;
   if (success) {byId('queue-link').hidden = false; byId('queue-link').href = 'review-queue.html?uploaded=' + encodeURIComponent(rows.filter(r => r.result).map(r => r.result.document_id).join(','));}
 }
 byId('files').onchange = event => {addFiles(event.target.files); event.target.value = '';};
@@ -86,6 +83,7 @@ drop.addEventListener('drop', event => addFiles(event.dataTransfer.files));
 render();
 (async () => {
   try {
+    const mode = await fetch('/demo/mode'); if(mode.ok) reportMode = (await mode.json()).report_examples === true;
     const response = await fetch('/uploads/config'); if (!response.ok) throw Error(); configuration = await response.json(); connected = true;
     byId('connection').textContent = 'Local upload service ready. Originals and job references are stored locally.';
     byId('current-user').textContent = `${configuration.user} · no live sign-in`;

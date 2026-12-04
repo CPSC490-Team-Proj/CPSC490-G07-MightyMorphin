@@ -190,7 +190,9 @@ input[type = 'checkbox'] {
         <section id = 'upload-tab' class = 'tab-content'></section>
         <section id = 'review-tab' class = 'tab-content'></section>
 
-        <section id = 'materials-tab' class = 'tab-content active'>
+        <h1>Approved materials</h1><p id="materials-feedback" role="status" aria-live="polite"></p>
+        <button id="refresh-materials" type="button" class="btn btn-secondary">Refresh approved records</button>
+        <section id = 'materials-tab'  class = 'tab-content active'>
             <form class = 'form-grid' id = 'materials-form'>
                 <div class = 'form-group'>
                     <label for = 'material-lot'>Material/Lot</label>
@@ -241,141 +243,6 @@ input[type = 'checkbox'] {
         <section id = 'analysis-tab' class = 'tab-content'></section>
     </main>
 
-    <script>
-        const tableBody = document.querySelector('.table-body');
-        const selectAll = document.getElementById('select-all');
-        const compareBtn = document.getElementById('compare-btn');
-        const selectedCount = document.getElementById('selected-count');
-        const materialsForm = document.getElementById('materials-form');
-        let displayedMaterials = [];
-
-        function updateSelection() {
-            const checkboxes = [...tableBody.querySelectorAll('.row-checkbox')];
-            const checked = checkboxes.filter(checkbox => checkbox.checked);
-
-            checkboxes.forEach(checkbox => {
-                checkbox.closest('tr').classList.toggle('selected', checkbox.checked);
-            });
-
-            selectedCount.textContent = `${checked.length} material${checked.length === 1 ? '' : 's'} selected`;
-            compareBtn.textContent = `Compare Selected (${checked.length})`;
-            compareBtn.disabled = checked.length < 2;
-            selectAll.checked = checkboxes.length > 0 && checked.length === checkboxes.length;
-            selectAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
-        }
-
-        function renderMaterials(records) {
-            displayedMaterials = records;
-            tableBody.replaceChildren();
-
-            records.forEach(material => {
-                const row = document.createElement('tr');
-                const checkboxCell = row.insertCell();
-                const checkbox = document.createElement('input');
-
-                checkbox.type = 'checkbox';
-                checkbox.className = 'row-checkbox';
-                checkbox.value = String(material.id);
-                checkbox.setAttribute('aria-label', `Select ${material.name}`);
-                checkboxCell.appendChild(checkbox);
-
-                [material.name, material.vendor, material.source].forEach(value => {
-                    row.insertCell().textContent = value ?? '';
-                });
-
-                const actionCell = row.insertCell();
-                const viewButton = document.createElement('button');
-                viewButton.type = 'button';
-                viewButton.className = 'view-btn';
-                viewButton.textContent = 'View';
-                viewButton.disabled = true;
-                actionCell.appendChild(viewButton);
-                tableBody.appendChild(row);
-            });
-
-            updateSelection();
-        }
-
-        tableBody.addEventListener('change', event => {
-            if (event.target.matches('.row-checkbox')) {
-                updateSelection();
-            }
-        });
-
-        tableBody.addEventListener('click', event => {
-            if (event.target.closest('input, button, a, select, label')) return;
-
-            const checkbox = event.target.closest('tr')?.querySelector('.row-checkbox');
-            if (!checkbox) return;
-
-            checkbox.checked = !checkbox.checked;
-            updateSelection();
-        });
-
-        selectAll.addEventListener('change', () => {
-            tableBody.querySelectorAll('.row-checkbox').forEach(checkbox => {
-                checkbox.checked = selectAll.checked;
-            });
-            updateSelection();
-        });
-
-        function getSelectedMaterialIds() {
-            return [...tableBody.querySelectorAll('.row-checkbox:checked')]
-                .map(checkbox => checkbox.value);
-        }
-
-        compareBtn.addEventListener('click', () => {
-            const ids = getSelectedMaterialIds();
-            if (ids.length < 2) return;
-
-            handleCompareMaterials(ids);
-        });
-
-        materialsForm.addEventListener('submit', event => {
-            event.preventDefault();
-            const filters = Object.fromEntries(new FormData(materialsForm));
-
-            handleSearchMaterials(filters);
-        });
-
-        let handleCompareMaterials = ids => {};
-        let handleSearchMaterials = filters => {};
-
-    
-        // Demo code --> delete this block when database is connected
-        const demoMaterials = [
-            { id: 1, name: 'Material A / Lot A', vendor: 'Vendor A', source: 'Certificate of Conformance' },
-            { id: 2, name: 'Material B / Lot B', vendor: 'Vendor B', source: 'Material Test Report' },
-            { id: 3, name: 'Material C / Lot C', vendor: 'Vendor C', source: 'Certificate of Analysis' },
-            { id: 4, name: 'Material D / Lot D', vendor: 'Vendor D', source: 'Certificate of Conformance' },
-            { id: 5, name: 'Material A / Lot E', vendor: 'Vendor A', source: 'Material Test Report' },
-            { id: 6, name: 'Material B / Lot F', vendor: 'Vendor B', source: 'Certificate of Analysis' },
-            { id: 7, name: 'Material C / Lot G', vendor: 'Vendor C', source: 'Certificate of Conformance' },
-            { id: 8, name: 'Material D / Lot H', vendor: 'Vendor D', source: 'Material Test Report' },
-            { id: 9, name: 'Material A / Lot I', vendor: 'Vendor A', source: 'Certificate of Analysis' },
-            { id: 10, name: 'Material B / Lot J', vendor: 'Vendor B', source: 'Certificate of Conformance' },
-            { id: 11, name: 'Material C / Lot K', vendor: 'Vendor C', source: 'Material Test Report' },
-            { id: 12, name: 'Material D / Lot L', vendor: 'Vendor D', source: 'Certificate of Analysis' },
-            { id: 13, name: 'Material A / Lot M', vendor: 'Vendor A', source: 'Certificate of Conformance' },
-            { id: 14, name: 'Material B / Lot N', vendor: 'Vendor B', source: 'Material Test Report' },
-            { id: 15, name: 'Material C / Lot O', vendor: 'Vendor C', source: 'Certificate of Analysis' },
-            { id: 16, name: 'Material D / Lot P', vendor: 'Vendor D', source: 'Certificate of Conformance' },
-            { id: 17, name: 'Material A / Lot Q', vendor: 'Vendor A', source: 'Material Test Report' },
-            { id: 18, name: 'Material B / Lot R', vendor: 'Vendor B', source: 'Certificate of Analysis' }
-        ];
-
-        handleCompareMaterials = ids => {
-            console.log('Selected material IDs for comparison:', ids);
-            window.location.href = 'analysis.html?ids=' + encodeURIComponent(ids.join(','));
-        };
-
-        handleSearchMaterials = filters => {
-            console.log('Search filters:', filters);
-        };
-
-        renderMaterials(demoMaterials);
-        //
-
-    </script>
+    <script src="materials.js"></script>
 </body>
 </html>

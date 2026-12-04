@@ -317,16 +317,16 @@ prototype was set up previously. Keep the virtual environment outside the reposi
 
 1. Download the synthetic sample PDF from Upload. Select it once or select
    several synthetic PDFs (up to 10 files per browser batch, 10 MiB each).
-2. Set CoC or Material test report for each file; optionally enter its vendor.
-   Submit with the successful demo outcome. Each successful row shows its
+2. Submit the PDFs; there are no vendor or
+   document-type inputs. Readable PDF text supplies these automatically. Each successful row shows its
    document ID and processing job ID.
 3. Open Review Queue. Its new Uploaded documents section reads the stored
    upload/job references from the backend; the older illustrative queue below
    remains a separate fixture demonstration. Uploaded documents are Processing
    with a Queued job, not extracted candidates or approved materials.
-4. Add a new PDF and choose Simulate storage failure or Simulate processing
-   handoff failure. No document/job is committed for that request. Choose the
-   successful outcome and Retry failed files; successful rows are not resubmitted.
+4. Upload uses the normal success path. Simulated storage/handoff outcomes are
+   not exposed on the page. If an actual request fails, Retry failed files
+   resubmits only the unsuccessful rows.
 5. Try a text file, an empty PDF, a malformed PDF, an encrypted PDF or an
    oversized file. Client-side checks give early feedback; the server independently
    validates size, PDF structure, type, filename and metadata.
@@ -337,6 +337,14 @@ the response is lost; metadata/content changes with an already-used key return a
 conflict. Removing/reselecting a file is a new upload, not global checksum deduplication.
 
 ### Storage and integration boundaries
+
+Upload metadata detection reads embedded PDF text: explicit Vendor/Supplier/Manufacturer
+labels and certificate/test-report indicators. It does not perform OCR or infer
+material categories. Missing vendors stay blank; unrecognized document types stay
+unresolved and connected processing fails safely without creating a candidate.
+Scanned PDFs need the future OCR integration. Mechanical-property extraction in
+connected mode remains an explicit synthetic simulation.
+
 
 `validation/uploads.py` adds local document storage and a SQLite intake/job database
 under `VALIDATION_DATA_DIR/uploads/`. Uploaded PDFs are kept byte-for-byte with
@@ -363,3 +371,71 @@ From `prototype`, run `python3 -m pytest -q`. `tests/test_uploads.py` exercises
 valid and invalid PDFs, per-file batch outcomes, metadata, storage/queue rollback,
 retries, concurrent duplicate requests, persistence and the approved-data boundary.
 The existing validation, queue and analysis tests are retained.
+
+
+## Connected workflow mockup (local branch)
+
+The connected mockup shares record identifiers and approved values across Upload,
+Review Queue, Validate, Materials, material details and Analysis. It does not run
+OCR: simulation creates illustrative strength/elongation values, clearly marked
+in the UI. No live Snowflake, AWS or company sign-in is used.
+
+After activating the Python environment and installing `prototype/requirements.txt`,
+run from the repository root:
+
+```bash
+python3 prototype/run_mockup.py
+```
+
+Open `http://127.0.0.1:8000/`. Use `--port 8001` if port 8000 is already occupied.
+The equivalent command from `prototype/` is
+`CONNECTED_DEMO=1 python3 -m uvicorn validation.app:create_app --factory --host 127.0.0.1 --port 8000`.
+
+1. Download the synthetic sample PDF and upload it with a vendor/type.
+2. Follow the Review Queue link. Choose **Flagged values**, **Ready for review**,
+   or **Simulate processing failure**, then **Simulate extraction**. Failed
+   processing can be retried; repeat requests cannot overwrite an existing candidate.
+3. Open **Review extracted values**. For the flagged profile, enter `18` for
+   Elongation, check the tensile-strength confirmation, save the draft, then approve.
+   Approval remains blocked while required flags are unresolved or the PDF is altered.
+4. Open Materials, search by the generated `DEMO-…` material code or vendor, and
+   view its detail/source PDF. Pending/flagged records never appear in this dataset.
+5. Select the new approved record and another approved record (seed examples are
+   included), then Compare Selected. Analysis reads those exact IDs and stored
+   values; range supports one value, comparison/trend require two compatible values.
+
+Materials and Analysis now load the approved backend dataset rather than silently
+substituting separate page fixtures. Backend failures display an error/retry state.
+The old standalone Analysis fixtures remain explicitly accessible with `?fixtures=1`.
+The legacy queue fixtures stay available in the original server mode; connected
+mode hides them so they cannot be confused with uploaded documents.
+
+Connected review data and source copies persist in `prototype/.connected-data/`
+(ignored by Git) together with the upload subfolder. Page 3's destructive fixture
+reset is disabled, and the ordinary fixture server refuses a connected data folder.
+For a fresh demo use a new empty `VALIDATION_DATA_DIR`; existing demo folders are
+not deleted. The ordinary `validation.app:create_app` mode keeps its previous
+fixture-reset behavior and existing tests. Test both modes with
+`cd prototype && python3 -m pytest -q`.
+
+
+## Report-based mockup
+
+Run `python3 prototype/run_mockup.py`. The saved specimen values are private local
+inputs in ignored `prototype/.report-examples/records.json`; no screenshot PDF is
+linked or needed. Data and review edits persist in `prototype/.report-data/`.
+
+Stop the server before resetting. `python3 prototype/reset_mockup.py` archives
+the app-owned data folder without deleting it. Restart the mockup to begin fresh;
+refresh browser files with Ctrl+Shift+R. Previous placeholder records are not shown.
+
+### Current report mock behavior
+
+The saved Synthetic data is a preset extraction result, not a queue of missing PDFs.
+Before upload the queue shows one expandable mock result. Each PDF submitted in
+report mode receives a separate copy of those specimen results, grouped into one
+queue row for that uploaded document. The source preview is the actual uploaded
+PDF, never the screenshot snippets. These are mocked extraction outputs regardless
+of PDF contents; this mode does not claim to read those values from arbitrary PDFs.
+Repeated processing of one upload is idempotent; separate uploads have independent
+reviews. Historical placeholder records are hidden, and no approval is automatic.

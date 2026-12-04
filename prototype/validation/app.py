@@ -19,7 +19,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import checks, fixtures
+from . import checks, fixtures, report_examples as reports
+from .workflow import Workflow, workflow_router
 from .uploads import UploadService, UploadBodyLimit, upload_router
 from .documents import DocumentStore
 from .store import (
@@ -80,8 +81,15 @@ def flag_list(values: list[dict]) -> list[dict]:
     ]
 
 
-def create_app(data_dir: Path | str | None = None) -> FastAPI:
-    data_dir = Path(data_dir or os.environ.get("VALIDATION_DATA_DIR") or DEFAULT_DATA_DIR)
+def create_app(data_dir: Path | str | None = None, connected: bool | None = None, report_examples: bool = False) -> FastAPI:
+    connected = os.environ.get("CONNECTED_DEMO") == "1" if connected is None else connected
+    default_dir = PROTOTYPE_DIR / ".connected-data" if connected else DEFAULT_DATA_DIR
+    data_dir = Path(data_dir or os.environ.get("VALIDATION_DATA_DIR") or default_dir)
+    connected_marker = data_dir / ".connected-workflow"
+    if connected and connected_marker.exists() and not (data_dir / DB_FILE).is_file():
+        raise DataDirNotSafe("Connected database is missing. This folder was left unchanged; choose a new data directory.")
+    if connected_marker.exists() and not connected:
+        raise DataDirNotSafe("This is a connected workflow folder. Use CONNECTED_DEMO=1; fixture mode must not erase it.")
     reviewer_id = fixtures.DEMO_REVIEWER_ID  # Edwards SSO is mocked: one fixed reviewer
 
     app = FastAPI(title="Materials Database - upload and validation prototype")
@@ -110,12 +118,37 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
         marker.write_text("Demo data for the page 3 prototype; rebuilt on every start.\n")
         state["documents"] = DocumentStore(data_dir / "s3")
         state["store"] = Store(db_file)
-        fixtures.load(state["store"], state["documents"])
+        if report_examples:
+            reports.load(state["store"], state["documents"])
+        else:
+            fixtures.load(state["store"], state["documents"])
 
-    reset()
+    if connected and (data_dir / DB_FILE).exists():
+        if not (data_dir / DATA_MARKER).is_file():
+            raise DataDirNotSafe("Connected data folder has no prototype marker; it was left unchanged.")
+        state["documents"] = DocumentStore(data_dir / "s3")
+        state["store"] = Store(data_dir / DB_FILE)
+    else:
+        reset()
+    if connected:
+        connected_marker.write_text("Persistent connected mockup; never reset as validation fixtures.\n")
+    app.state.connected = connected
     app.state.data = state  # tests reach the store and documents through this
     app.state.uploads = UploadService(data_dir / "uploads")
     app.include_router(upload_router(app.state.uploads))
+    if connected:
+        app.state.workflow = Workflow(state["store"], state["documents"], app.state.uploads, report_examples=report_examples)
+        app.include_router(workflow_router(app.state.workflow, require_json))
+
+    @app.get("/workflow/report-template")
+    def report_template():
+        if not report_examples:
+            raise HTTPException(404, "Report mock is not enabled.")
+        return {"name": "Synthetic tensile report", "specimens": reports.template()}
+
+    @app.get("/demo/mode")
+    def demo_mode():
+        return {"connected": connected, "report_examples": report_examples, "extraction": "preset report result applied to uploaded PDFs" if report_examples else "synthetic simulation only"}
 
     def store() -> Store:
         return state["store"]
@@ -159,7 +192,12 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
     @app.get("/records")
     def list_records() -> list[dict]:
         """Small record picker for the demo; the real queue is page 2."""
-        return store().list_records()
+        records = store().list_records()
+        if report_examples:
+            records = [r for r in records if not (reports.context(store(), r['record_id']) or {}).get('source_pending')]
+            for r in records:
+                r['source_document_id'] = store().source_reference(r['record_id'])['document_id']
+        return records
 
     @app.get("/records/{record_id}")
     def load_record(record_id: int):
@@ -174,6 +212,8 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
             "fields": fields,
             "open_flags": flag_list(fields),
         }
+        if report_examples:
+            body["report_context"] = reports.context(store(), record_id)
         if record["review_status"] in DECIDED_STATUSES:
             body.update(read_only=True, source={"available": False, "problem": "not loaded for a decided record"})
             return body
@@ -307,9 +347,27 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
 
     # ------------------------------------------------- approved data only
     @app.get("/materials")
-    def approved_materials() -> list[dict]:
-        """Records that search (page 4) and analysis (page 5) may use."""
-        return store().approved_materials()
+    def approved_materials(q: str = "", vendor: str = "", source_type: str = "") -> list[dict]:
+        """Filter the shared approved dataset, never pending candidates."""
+        result = store().approved_materials()
+        return [m for m in result
+                if q.strip().casefold() in f"{m['material_code']} {m['lot_number'] or ''}".casefold()
+                and vendor.strip().casefold() in (m['source']['vendor'] or '').casefold()
+                and source_type.strip().casefold().replace('_', ' ') in
+                    (m['source']['doc_type'] + ' ' + ('Certificate of Conformance' if m['source']['doc_type'] == 'COC' else 'Material test report')).casefold().replace('_', ' ')]
+
+    @app.get("/analysis-records")
+    def analysis_records():
+        names = {"Tensile strength": "strength", "Elongation": "elongation", "Uniform elongation": "elongation"}
+        result = []
+        for m in store().approved_materials():
+            record = store().get_record(m["record_id"])
+            properties = {}
+            for value in record["values"]:
+                if value["property_name"] in names and value["value"] is not None:
+                    properties[names[value["property_name"]]] = {"value": float(value["value"]), "raw": value["value"], "unit": value["unit_as_printed"]}
+            result.append({"id": str(m["record_id"]), "name": f"{m['material_code']} / {m['lot_number'] or 'no lot'}", "status": "Approved", "date": record["extracted_at"][:10], "properties": properties})
+        return result
 
     @app.get("/materials/{record_id}")
     def material_detail(record_id: int):
@@ -343,7 +401,9 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
         return {"fail_next_write": store().fail_next_write}
 
     @app.post("/demo/reset", dependencies=[Depends(require_json)])
-    def demo_reset() -> dict:
+    def demo_reset():
+        if connected:
+            return problem(409, "persistent_demo", "Reset is disabled for connected data. Use a new VALIDATION_DATA_DIR for a fresh demo.")
         reset()
         return {"message": "Demo data reset"}
 

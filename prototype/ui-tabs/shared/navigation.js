@@ -11,6 +11,13 @@
   const nav = document.querySelector('[data-app-navigation]');
   if (!nav) return;
   nav.className = 'app-nav';
+  fetch('/demo/mode').then(r => r.ok ? r.json() : null).then(mode => {
+    if (!mode?.connected) return;
+    const notice = document.createElement('p'); notice.className = 'workflow-banner';
+    notice.textContent = mode.report_examples ? 'Synthetic demo · invented identifiers and values · changes are saved locally.' : 'Connected local demo · extraction values are simulated · reviewed data persists across restarts.';
+    nav.after(notice);
+  }).catch(() => {});
+
   nav.setAttribute('aria-label', 'Main navigation');
   for (const [id, label, path] of pages) {
     const link = document.createElement('a');

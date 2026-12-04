@@ -9,6 +9,7 @@ const DOC_TYPE_TEXT = { COC: 'CoC', TEST_REPORT: 'Test report' };
 
 let current = null;     // last record loaded from GET /records/{id}
 let busy = false;
+let connectedMode = false;
 
 function text(tag, value, className) {
     const node = document.createElement(tag);
@@ -106,6 +107,14 @@ function render(data) {
     const readOnly = data.read_only;
     el('title').textContent = `Review: ${r.filename}`;
 
+    let context = document.getElementById('report-context');
+    if (!context) { context = text('p', '', 'notice'); context.id = 'report-context'; el('title').after(context); }
+    context.hidden = !data.report_context;
+    if (data.report_context) {
+        const c = data.report_context;
+        context.textContent = `Specimen ${c.specimen} · ${c.condition} · ${c.method} · ${c.temperature} · Test date ${c.date}. Preset mock result for this uploaded PDF. ${c.note} ${c.provenance}`;
+    }
+
     const flags = data.open_flags.length;
     const sub = el('subline');
     sub.replaceChildren(
@@ -126,7 +135,7 @@ function render(data) {
         fieldRow('Lot number', 'f-lot', r.lot_number, { key: 'lot_number', readOnly }),
         ...data.fields.map((f) => fieldRow(f.property_name, `f-value-${f.value_id}`, f.value, {
             key: `value:${f.value_id}`, unit: f.standard_unit, flag: f.flag_reason,
-            confidence: f.confidence, numeric: true, readOnly,
+            confidence: data.report_context ? undefined : f.confidence, numeric: true, readOnly,
         })),
     );
 
@@ -236,7 +245,7 @@ const DEMO_CONTROLS = ['record-picker', 'fail-next', 'reset-demo'];
 
 function setBusy(on) {
     busy = on;
-    DEMO_CONTROLS.forEach((id) => { el(id).disabled = on; });
+    DEMO_CONTROLS.forEach((id) => { el(id).disabled = on || (connectedMode && id === "reset-demo"); });
     // Lock the fields too, so nothing typed during a request is lost when the
     // record is reloaded afterwards.
     const readOnly = !current || current.read_only;
@@ -322,7 +331,7 @@ async function approve() {
         if (status === 200) {
             await load(id, true);
             await refreshPicker();
-            showFeedback('ok', `Approved by ${data.approved_by} at ${data.approved_at}. The record is now approved and is returned by the approved-records API (GET /materials) that Materials (page 4) is meant to read.`);
+            showFeedback('ok', `Approved by ${data.approved_by} at ${data.approved_at}. The record is now approved and is returned by the approved-records API (GET /materials) used by Materials and Analysis. Open Materials to find this record.`);
         } else if (status === 409 && data.code === 'flags_open') {
             showFeedback('warn', 'Not approved. Resolve required flags first:', flagItems(data.open_flags));
         } else if (status === 409 && data.code === 'already_decided') {
@@ -335,6 +344,11 @@ async function approve() {
 }
 
 async function start() {
+    try { const response = await fetch('/demo/mode'); const mode = response.ok ? await response.json() : {}; connectedMode = mode.connected; if (mode.report_examples) { el('fail-next').hidden = true; el('reset-demo').hidden = true; document.querySelector('.demo strong').textContent = 'Report specimen'; el('record-picker').setAttribute('aria-label', 'Choose report specimen'); } } catch (_) {}
+    if (connectedMode) {
+        el('reset-demo').disabled = true;
+        el('reset-demo').title = 'Connected records persist. Use a new data folder for a fresh demo.';
+    }
     el('review-form').addEventListener('submit', saveDraft);
     el('approve').addEventListener('click', approve);
     el('record-picker').addEventListener('change', async (e) => {
@@ -384,4 +398,4 @@ async function start() {
     await refreshArmed();
 }
 
-start();
+start().catch(() => showFeedback('err', 'The backend is unavailable. Reconnect and reload the page.'));
