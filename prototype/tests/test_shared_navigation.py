@@ -5,7 +5,7 @@ from validation.app import create_app
 
 def test_shared_shell_and_assets_are_served(tmp_path):
     with TestClient(create_app(tmp_path / "data")) as client:
-        for url in ("/index.html", "/ui-tabs/review-queue.html",
+        for url in ("/ui-tabs/upload.html", "/ui-tabs/review-queue.html",
                     "/ui-tabs/validation.html", "/ui-tabs/search-view.html",
                     "/ui-tabs/analysis.html"):
             response = client.get(url)

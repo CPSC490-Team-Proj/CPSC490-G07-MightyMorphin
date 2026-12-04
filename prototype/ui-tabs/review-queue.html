@@ -94,6 +94,12 @@ table { min-width: 680px; }
     <main>
         <nav data-app-navigation="queue"></nav>
 
+        <section class="panel" id="uploaded-intake" hidden aria-labelledby="uploaded-title" style="margin-bottom:20px">
+            <div class="page-heading"><h2 id="uploaded-title">Uploaded documents</h2><button type="button" class="button secondary" id="refresh-uploads">Refresh uploaded documents</button></div>
+            <p id="uploaded-feedback" role="status" aria-live="polite"></p>
+            <div class="table-wrap"><table><caption>Locally stored upload documents and processing job references</caption><thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Vendor</th><th scope="col">Status</th><th scope="col">Document reference</th><th scope="col">Job reference</th></tr></thead><tbody id="uploaded-rows"></tbody></table></div>
+        </section>
+
         <section aria-labelledby="page-title">
             <div class="page-heading">
                 <div>
@@ -446,5 +452,6 @@ table { min-width: 680px; }
         updateSummary();
         loadQueue();
     </script>
+<script src="upload-queue.js" defer></script>
 </body>
 </html>

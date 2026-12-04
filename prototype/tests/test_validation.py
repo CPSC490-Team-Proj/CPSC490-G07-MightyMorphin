@@ -231,7 +231,7 @@ def test_ac4_page_has_the_wireframe_controls(client):
     assert '--red: #800020' in theme
     assert '--red-deep: var(--red)' in theme
     home = client.get("/", follow_redirects=False)
-    assert home.headers["location"] == "/ui-tabs/validation.html"
+    assert home.headers["location"] == "/ui-tabs/upload.html"
 
 
 # --- AC5: synthetic data, documented mocks ------------------------------------

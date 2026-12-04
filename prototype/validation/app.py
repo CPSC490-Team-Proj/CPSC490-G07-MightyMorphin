@@ -1,13 +1,9 @@
-"""Backend API for page 3, following the page 3 sequence diagram (#87).
+"""Backend API for upload (#86) and validation (#88).
 
-Run from ``prototype/``::
-
-    uvicorn validation.app:create_app --factory
-
-then open http://127.0.0.1:8000/ . The demo data is rebuilt on every start.
-
-Mocked here (see prototype/README.md): Edwards SSO (a fixed demo reviewer),
-Snowflake (SQLite), AWS S3 (a local folder) and extraction (fixture values).
+Run from prototype/ with uvicorn validation.app:create_app --factory.
+The root opens Upload; /ui-tabs/validation.html opens validation.
+Validation fixtures reset at startup. Uploaded PDFs and jobs persist in their
+own subfolder. SSO, Snowflake, S3 and extraction use documented demo stand-ins.
 """
 
 from __future__ import annotations
@@ -24,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import checks, fixtures
+from .uploads import UploadService, UploadBodyLimit, upload_router
 from .documents import DocumentStore
 from .store import (
     DECIDED_STATUSES,
@@ -87,7 +84,8 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
     data_dir = Path(data_dir or os.environ.get("VALIDATION_DATA_DIR") or DEFAULT_DATA_DIR)
     reviewer_id = fixtures.DEMO_REVIEWER_ID  # Edwards SSO is mocked: one fixed reviewer
 
-    app = FastAPI(title="Materials Database - page 3 validation prototype")
+    app = FastAPI(title="Materials Database - upload and validation prototype")
+    app.add_middleware(UploadBodyLimit)
     state: dict = {}
 
     def reset() -> None:
@@ -116,6 +114,8 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
 
     reset()
     app.state.data = state  # tests reach the store and documents through this
+    app.state.uploads = UploadService(data_dir / "uploads")
+    app.include_router(upload_router(app.state.uploads))
 
     def store() -> Store:
         return state["store"]
@@ -149,7 +149,7 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
     # ------------------------------------------------------------ web UI
     @app.get("/", include_in_schema=False)
     def home() -> RedirectResponse:
-        return RedirectResponse("/ui-tabs/validation.html")
+        return RedirectResponse("/ui-tabs/upload.html")
 
     @app.get("/logo.jpeg", include_in_schema=False)
     def logo() -> FileResponse:
@@ -354,8 +354,8 @@ def create_app(data_dir: Path | str | None = None) -> FastAPI:
         return {"message": "The next write will fail and roll back"}
 
     @app.get("/index.html", include_in_schema=False)
-    def upload_shell() -> FileResponse:
-        return FileResponse(PROTOTYPE_DIR / "index.html")
+    def upload_page() -> RedirectResponse:
+        return RedirectResponse("/ui-tabs/upload.html")
 
     app.mount("/ui-tabs", StaticFiles(directory=PROTOTYPE_DIR / "ui-tabs", html=True), name="ui-tabs")
     return app
