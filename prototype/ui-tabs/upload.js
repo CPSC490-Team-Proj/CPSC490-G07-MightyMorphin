@@ -2,23 +2,21 @@
 'use strict';
 const byId = id => document.getElementById(id);
 let rows = [], busy = false, connected = false, reportMode = false;
-let configuration = {max_files: 10, max_bytes: 10 * 1024 * 1024, document_types: {COC: 'Certificate of Conformance', TEST_REPORT: 'Material test report'}};
+let configuration = {max_files: null, max_bytes: 25000 * 1024, document_types: {COC: 'Certificate of Conformance', TEST_REPORT: 'Material test report'}};
 
 function validation(file) {
   if (!/\.pdf$/i.test(file.name)) return 'Only PDF documents are accepted.';
   if (!file.size) return 'This file is empty.';
-  if (file.size > configuration.max_bytes) return 'This PDF exceeds 10 MiB.';
+  if (file.size > configuration.max_bytes) return 'This PDF exceeds 25,000 KB (25,600,000 bytes).';
   return '';
 }
 function addFiles(files) {
   if (busy) return;
-  let skipped = 0;
   for (const file of files) {
-    if (rows.length >= configuration.max_files) { skipped++; continue; }
     const error = validation(file);
     rows.push({id: crypto.randomUUID(), file, status: error ? 'invalid' : 'ready', message: error || 'Ready to upload', result: null});
   }
-  byId('selection-feedback').textContent = skipped ? `${skipped} file(s) not added: a batch holds at most ${configuration.max_files}. Remove a file before adding more.` : '';
+  byId('selection-feedback').textContent = '';
   render();
 }
 function controls() {

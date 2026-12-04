@@ -11,6 +11,8 @@ from pypdf import PdfWriter
 from validation.app import create_app
 from validation.fixtures import make_pdf
 from validation.uploads import MAX_BYTES
+from functools import lru_cache
+from pypdf.generic import DecodedStreamObject, NameObject
 
 
 @pytest.fixture
@@ -21,6 +23,17 @@ def client(tmp_path):
 
 def pdf():
     return make_pdf("Synthetic upload test", ["Material: DEMO-001"], ["Test only"])
+
+
+@lru_cache(maxsize=4)
+def large_pdf(stream_bytes=12 * 1024 * 1024):
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=100, height=100)
+    content = DecodedStreamObject()
+    content.set_data(b'q Q\n' * (stream_bytes // 4) + b' ' * (stream_bytes % 4))
+    page[NameObject('/Contents')] = writer._add_object(content)
+    out = BytesIO(); writer.write(out)
+    return out.getvalue()
 
 
 def send(client, data=None, name="synthetic.pdf", key=None, **metadata):
@@ -69,10 +82,14 @@ def test_ac3_rejects_encrypted_pdf(client):
     assert response.status_code == 422 and "Password-protected" in response.json()["detail"]
 
 
-def test_ac3_bounds_multipart_body_before_persisting(client):
-    response = send(client, data=b"%PDF-" + b"x" * (MAX_BYTES + 65536))
-    assert response.status_code == 413
-    assert client.get("/uploads").json() == []
+def test_large_pdf_above_former_limit_is_stored_byte_for_byte(client):
+    data = large_pdf()
+    assert len(data) > 10 * 1024 * 1024
+    response = send(client, data=data)
+    assert response.status_code == 201, response.text
+    result = response.json()
+    assert result['size_bytes'] == len(data)
+    assert (client.app.state.uploads.objects / result['object_key']).read_bytes() == data
 
 
 @pytest.mark.parametrize("failure", ["storage", "handoff"])
@@ -140,9 +157,15 @@ def test_upload_is_the_entry_page_and_exposes_shared_theme(client):
         assert text in html
 
 
-def test_oversized_pdf_is_rejected_even_when_multipart_envelope_is_under_limit(client):
-    assert send(client, data=b"%PDF-" + b"x" * MAX_BYTES).status_code == 413
-    assert not client.get("/uploads").json()
+def test_configuration_has_25000_kb_per_file_and_no_batch_cap(client):
+    config = client.get('/uploads/config').json()
+    assert config['max_bytes'] == 25_000 * 1024 and config['max_files'] is None
+
+
+def test_uploaded_documents_list_is_not_truncated_at_100(client):
+    for index in range(101):
+        assert send(client, name=f'bulk-{index}.pdf').status_code == 201
+    assert len(client.get('/uploads').json()) == 101
 
 
 def test_partial_blob_write_failure_is_cleaned_up(client, monkeypatch):
@@ -174,8 +197,30 @@ def test_spoofed_mime_and_missing_retry_key_are_rejected(client):
     assert not client.get("/uploads").json()
 
 
-def test_streamed_upload_body_is_bounded_without_content_length(client):
-    response = client.post("/uploads", content=iter([b"x" * (MAX_BYTES + 65537)]),
-                           headers={"Content-Type": "multipart/form-data; boundary=demo", "Idempotency-Key": str(uuid4())})
+def test_large_streamed_upload_without_content_length_is_accepted(client):
+    data = large_pdf()
+    prefix = (b'--demo\r\nContent-Disposition: form-data; name="document_type"\r\n\r\nCOC\r\n'
+              b'--demo\r\nContent-Disposition: form-data; name="file"; filename="large.pdf"\r\nContent-Type: application/pdf\r\n\r\n')
+    chunks = [prefix, data[:len(data)//2], data[len(data)//2:], b'\r\n--demo--\r\n']
+    response = client.post('/uploads', content=iter(chunks), headers={
+        'Content-Type':'multipart/form-data; boundary=demo','Idempotency-Key':str(uuid4())})
+    assert response.status_code == 201, response.text
+    assert response.json()['size_bytes'] == len(data)
+
+
+def test_exact_25000_kb_pdf_is_accepted(client):
+    stream_bytes = MAX_BYTES - 1000
+    for _ in range(3):
+        data = large_pdf(stream_bytes)
+        stream_bytes += MAX_BYTES - len(data)
+    assert len(data) == MAX_BYTES
+    response = send(client, data=data)
+    assert response.status_code == 201, response.text
+    assert response.json()['size_bytes'] == MAX_BYTES
+
+
+def test_one_byte_above_25000_kb_is_rejected_without_storage(client):
+    response = send(client, data=b'%PDF-' + b'x' * (MAX_BYTES - 4))
     assert response.status_code == 413
-    assert not client.get("/uploads").json()
+    assert client.get('/uploads').json() == []
+    assert list(client.app.state.uploads.objects.iterdir()) == []

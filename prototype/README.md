@@ -316,7 +316,7 @@ prototype was set up previously. Keep the virtual environment outside the reposi
 ### Demonstrate success and failure
 
 1. Download the synthetic sample PDF from Upload. Select it once or select
-   several synthetic PDFs (up to 10 files per browser batch, 10 MiB each).
+   several synthetic PDFs (multiple files per batch, up to 25,000 KB per PDF).
 2. Submit the PDFs; there are no vendor or
    document-type inputs. Readable PDF text supplies these automatically. Each successful row shows its
    document ID and processing job ID.
@@ -486,3 +486,22 @@ It verifies local-file operation with networking disabled, PDF byte integrity,
 idempotent processing, rejection of invalid edits, two-value review, note-free
 approval, approved-only search, comparison/trend/range, details, reload persistence
 and reset. `PLAYWRIGHT_MODULE` and `BROWSER_EXECUTABLE` may select installed tools.
+
+
+### Upload limits for bulk demos
+
+Each PDF may be up to **25,000 KB = 25,600,000 bytes** (inclusive), using 1 KB
+= 1,024 bytes for the requested limit. Larger PDFs are rejected before storage
+in both the browser-only and Python-backed demos. Bulk selection has no
+application file-count limit, and the queue lists all stored uploads.
+
+The browser-only demo persists accepted PDFs and review changes in IndexedDB.
+Browser storage quotas and available resources still apply to the total batch.
+No multi-gigabyte session mode is needed at this per-file limit. Rebuild with
+`node prototype/build_browser_demo.cjs`; the packaged ZIP is kept at
+`prototype/browser-demo/browser-only/materials-browser-demo.zip`.
+
+The browser boundary check is `node prototype/browser-only/cap.smoke.cjs`
+(with Playwright installed). It verifies the exact 25,000 KB boundary, rejection
+of a PDF one byte over the cap in both the UI and browser adapter, and an
+11-file batch. Python tests cover the same size boundary and streamed uploads.

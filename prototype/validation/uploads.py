@@ -21,8 +21,8 @@ from starlette.concurrency import run_in_threadpool
 
 from .fixtures import make_pdf
 
-MAX_BYTES = 10 * 1024 * 1024
-MAX_FILES = 10
+MAX_BYTES = 25_000 * 1024
+MAX_FILES = None  # No application batch-count limit.
 DOCUMENT_TYPES = {"COC": "Certificate of Conformance", "TEST_REPORT": "Material test report"}
 DEMO_USER = "Demo Uploader"
 
@@ -58,7 +58,7 @@ class UploadBodyLimit:
                 return
             total += len(message.get("body", b""))
             if total > MAX_BYTES + 65536:
-                return await JSONResponse(status_code=413, content={"detail": "PDF exceeds the 10 MiB upload limit."})(scope, receive, send)
+                return await JSONResponse(status_code=413, content={"detail": "PDF exceeds the 25,000 KB (25,600,000 bytes) upload limit."})(scope, receive, send)
             chunks.append(message)
             if not message.get("more_body"):
                 break
@@ -83,7 +83,7 @@ def validate_pdf(filename: str, content_type: str, data: bytes) -> None:
     if not data:
         raise HTTPException(422, "The selected PDF is empty.")
     if len(data) > MAX_BYTES:
-        raise HTTPException(413, "PDF exceeds the 10 MiB upload limit.")
+        raise HTTPException(413, "PDF exceeds the 25,000 KB (25,600,000 bytes) upload limit.")
     try:
         if not data.startswith(b"%PDF-"):
             raise ValueError("not a PDF")
@@ -133,7 +133,7 @@ class UploadService:
         with closing(self.connect()) as db:
             rows = db.execute("""SELECT d.*, j.job_id, j.status AS job_status
                 FROM upload_document d JOIN processing_job j USING(document_id)
-                ORDER BY d.created_at DESC, d.document_id LIMIT 100""").fetchall()
+                ORDER BY d.created_at DESC, d.document_id""").fetchall()
             return [self.result(row) for row in rows]
 
     def write_object(self, path: Path, data: bytes):

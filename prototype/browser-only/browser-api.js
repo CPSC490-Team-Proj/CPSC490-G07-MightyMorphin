@@ -47,7 +47,7 @@
   if(path==='/demo/mode')return reply({connected:true,report_examples:true,browser_only:true});
   if(path==='/demo/state')return reply({fail_next_write:false});
   if(path==='/demo/reset'&&method==='POST'){Object.assign(s,blank());for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();return reply({message:'Browser demo reset'});}
-  if(path==='/uploads/config')return reply({max_bytes:10*1024*1024,max_files:10,document_types:{TEST_REPORT:'Material test report'},user:'Demo reviewer',processing:'Browser-only preset results'});
+  if(path==='/uploads/config')return reply({max_bytes:25000*1024,max_files:null,document_types:{TEST_REPORT:'Material test report'},user:'Demo reviewer',processing:'Browser-only preset results'});
   if(path==='/workflow/report-template')return reply({name:'Synthetic tensile report',specimens:template});
   if(path==='/uploads'&&method==='POST'){
    const key=headers.get('Idempotency-Key');if(!key)return problem('Upload retry reference is missing.');
@@ -132,7 +132,8 @@
    const method=(options.method||'GET').toUpperCase(),headers=new Headers(options.headers||{});let body={},prepared;
    if(path==='/uploads'&&method==='POST'){
     const file=options.body?.get('file');
-    if(!(file instanceof Blob)||!file.size||file.size>10*1024*1024||!String(file.name).toLowerCase().endsWith('.pdf'))return problem('Choose a PDF up to 10 MiB.');
+    if(!(file instanceof Blob)||!file.size||!String(file.name).toLowerCase().endsWith('.pdf'))return problem('Choose a non-empty PDF up to 25,000 KB (25,600,000 bytes).');
+    if(file.size>25000*1024)return problem('PDF exceeds 25,000 KB (25,600,000 bytes).',413);
     const bytes=await file.arrayBuffer(),signature=new TextDecoder().decode(bytes.slice(0,5));
     if(signature!=='%PDF-')return problem('This file does not have a PDF header.');
     const digest=await crypto.subtle.digest('SHA-256',bytes);
