@@ -321,12 +321,23 @@ async function saveDraft(event) {
 
 async function approve() {
     clearErrors();
-    if (isDirty()) {
-        showFeedback('warn', 'You have unsaved changes. Save the draft first; approval uses the saved values.');
-        return;
-    }
+    if (busy || !current) return;
+    const pendingChanges = isDirty();
     const id = current.record.record_id;
     await run(async () => {
+        if (pendingChanges) {
+            const saved = await api('PUT', `/records/${id}/draft`, draftPayload());
+            if (saved.status !== 200) {
+                if (saved.data?.errors) showErrors(saved.data.errors);
+                showFeedback('err', saved.data?.message || 'Changes could not be saved; approval was not submitted.');
+                return;
+            }
+            if (saved.data.open_flags.length) {
+                await load(id, true);
+                showFeedback('warn', 'Check the remaining flagged values before approval.', flagItems(saved.data.open_flags));
+                return;
+            }
+        }
         const { status, data } = await api('POST', `/records/${id}/approve`);
         if (status === 200) {
             await load(id, true);

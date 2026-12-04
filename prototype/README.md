@@ -439,3 +439,10 @@ PDF, never the screenshot snippets. These are mocked extraction outputs regardle
 of PDF contents; this mode does not claim to read those values from arbitrary PDFs.
 Repeated processing of one upload is idempotent; separate uploads have independent
 reviews. Historical placeholder records are hidden, and no approval is automatic.
+
+
+For a quick demo, each report has only two flagged values on its first specimen
+(tensile strength and uniform elongation); other specimens start Pending. Check
+the two values and click Approve. Approval saves edits/checks automatically,
+so a separate Save draft click and a correction note are optional. Unresolved
+flags, invalid values or an unavailable source still prevent approval.

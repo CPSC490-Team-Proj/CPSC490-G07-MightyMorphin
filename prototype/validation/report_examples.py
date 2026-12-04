@@ -37,14 +37,14 @@ def ingest(store,upload,object_key):
             source_id=db.execute("""INSERT INTO SOURCE_DOCUMENT(vendor_id,uploaded_by,filename,doc_type,input_type,s3_object_key,checksum,status,uploaded_at)
                 VALUES(NULL,?,?, 'TEST_REPORT','DIGITAL',?,?,'DONE',?)""",(DEMO_REVIEWER_ID,upload['filename'],object_key,upload['checksum'],upload['created_at'])).lastrowid
             first=None
-            for record in records:
+            for index,record in enumerate(records):
                 material_id=store._material_id(db,record['material_code'])
                 lot_id=store._lot_id(db,material_id,None,record['lot'])
-                rid=db.execute("INSERT INTO MATERIAL_RECORD(document_id,material_id,lot_id,review_status,extracted_at) VALUES(?,?,?,'FLAGGED',?)",(source_id,material_id,lot_id,record['date']+'T00:00:00Z')).lastrowid
+                rid=db.execute("INSERT INTO MATERIAL_RECORD(document_id,material_id,lot_id,review_status,extracted_at) VALUES(?,?,?,?,?)",(source_id,material_id,lot_id,'FLAGGED' if index==0 else 'PENDING',record['date']+'T00:00:00Z')).lastrowid
                 first=first or rid
                 for v in record['values']:
                     prop=db.execute('SELECT property_type_id FROM PROPERTY_TYPE WHERE name=?',(v['name'],)).fetchone()[0]
-                    db.execute('INSERT INTO PROPERTY_VALUE(record_id,property_type_id,value,unit_as_printed,confidence,flag_reason) VALUES(?,?,?,?,0,?)',(rid,prop,v['value'],v['unit'],'Synthetic mock value: verify demonstration workflow'))
+                    db.execute('INSERT INTO PROPERTY_VALUE(record_id,property_type_id,value,unit_as_printed,confidence,flag_reason) VALUES(?,?,?,?,0,?)',(rid,prop,v['value'],v['unit'],'Check this demo value' if index==0 and v['name'] in ('Tensile strength','Uniform elongation') else None))
                 ctx={k:v for k,v in record.items() if k not in ('values','source_pages')}
                 ctx.update(source_pending=False,upload_id=upload['document_id'],provenance='Synthetic demonstration data; not extracted from the uploaded PDF.')
                 db.execute('INSERT INTO REPORT_CONTEXT(record_id,context) VALUES(?,?)',(rid,json.dumps(ctx)))
